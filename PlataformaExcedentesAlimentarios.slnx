@@ -1,3 +1,5 @@
 <Solution>
-  <Project Path="PlataformaExcedentesAlimentarios/PlataformaExcedentesAlimentarios.csproj" />
+  <Project Path="PlataformaExcedentesAlimentarios.Shared/PlataformaExcedentesAlimentarios.Shared.csproj" Id="155af1be-fb7f-4d2d-8692-562a6359f338" />
+  <Project Path="PlataformaExcedentesAlimentarios.WEB/PlataformaExcedentesAlimentarios.WEB.csproj" Id="4093182c-e8df-4f60-b735-ae088ed6e9c4" />
+  <Project Path="PlataformaExcedentesAlimentarios/PlataformaExcedentesAlimentarios.API.csproj" />
 </Solution>
