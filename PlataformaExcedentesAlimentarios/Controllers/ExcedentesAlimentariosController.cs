@@ -16,7 +16,6 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
             _context = context;
         }
 
-        // GET: api/ExcedentesAlimentarios
         [HttpGet]
         public async Task<IActionResult> GetExcedentes()
         {
@@ -25,6 +24,12 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
                 .Select(e => new
                 {
                     e.IdExcedente,
+                    e.Titulo,
+                    e.CantidadPublicada,
+                    e.CantidadReservada,
+                    e.CantidadEntregada,
+                    e.CantidadDisponible,
+                    Estado = e.EstadoExcedente.ToString(),
                     e.IdEstablecimiento,
                     e.IdCategoriaAlimento
                 })
@@ -33,7 +38,6 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
             return Ok(excedentes);
         }
 
-        // GET: api/ExcedentesAlimentarios/1
         [HttpGet("{id}")]
         public async Task<IActionResult> GetExcedente(int id)
         {
@@ -43,6 +47,12 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
                 .Select(e => new
                 {
                     e.IdExcedente,
+                    e.Titulo,
+                    e.CantidadPublicada,
+                    e.CantidadReservada,
+                    e.CantidadEntregada,
+                    e.CantidadDisponible,
+                    Estado = e.EstadoExcedente.ToString(),
                     e.IdEstablecimiento,
                     e.IdCategoriaAlimento
                 })
@@ -50,13 +60,12 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
 
             if (excedente == null)
             {
-                return NotFound();
+                return NotFound("No se encontró el excedente.");
             }
 
             return Ok(excedente);
         }
 
-        // POST: api/ExcedentesAlimentarios
         [HttpPost]
         public async Task<IActionResult> PostExcedente(
             ExcedenteAlimentario excedente)
@@ -84,6 +93,7 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
             }
 
             _context.ExcedentesAlimentarios.Add(excedente);
+
             await _context.SaveChangesAsync();
 
             return StatusCode(201, new
@@ -95,7 +105,6 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
             });
         }
 
-        // PUT: api/ExcedentesAlimentarios/1
         [HttpPut("{id}")]
         public async Task<IActionResult> PutExcedente(
             int id,
@@ -112,7 +121,7 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
 
             if (existente == null)
             {
-                return NotFound();
+                return NotFound("No se encontró el excedente.");
             }
 
             var establecimientoExiste =
@@ -137,14 +146,14 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
                     "La categoría de alimento indicada no existe.");
             }
 
-            _context.Entry(existente).CurrentValues.SetValues(excedente);
+            _context.Entry(existente)
+                .CurrentValues.SetValues(excedente);
 
             await _context.SaveChangesAsync();
 
             return NoContent();
         }
-
-        // DELETE: api/ExcedentesAlimentarios/1
+        
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteExcedente(int id)
         {
@@ -153,10 +162,11 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
 
             if (excedente == null)
             {
-                return NotFound();
+                return NotFound("No se encontró el excedente.");
             }
 
             _context.ExcedentesAlimentarios.Remove(excedente);
+
             await _context.SaveChangesAsync();
 
             return NoContent();
