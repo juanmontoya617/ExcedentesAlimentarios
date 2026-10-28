@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using PlataformaExcedentesAlimentarios.WEB;
 using PlataformaExcedentesAlimentarios.WEB.Components;
+using PlataformaExcedentesAlimentarios.WEB.Services;
+
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 
@@ -13,5 +15,6 @@ builder.Services.AddScoped(sp =>
     {
         BaseAddress = new Uri("https://localhost:7147/")
     });
+builder.Services.AddScoped<ExcedentesService>();
 
 await builder.Build().RunAsync();
