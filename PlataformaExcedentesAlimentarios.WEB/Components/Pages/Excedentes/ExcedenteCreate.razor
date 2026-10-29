@@ -1,0 +1,70 @@
+﻿@page "/excedentes/create"
+@using PlataformaExcedentesAlimentarios.WEB.Services
+@inject ExcedentesService Servicio
+@inject NavigationManager NavigationManager
+
+<PageTitle>Crear Excedente</PageTitle>
+
+<div class="container mt-4 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <div class="alert alert-danger py-2 mb-3">@errorMessage</div>
+            }
+
+            <ExcedenteForm Excedente="excedente"
+                           OnValidSubmit="HandleCreate"
+                           IsProcessing="isProcessing" />
+        </div>
+    </div>
+</div>
+
+@code {
+    private ExcedentesService.ExcedenteDto excedente = new()
+    {
+        FechaLimiteConsumo = DateTime.Today.AddDays(1),
+        UnidadMedida = "kg",
+        FechaPublicacion = DateTime.UtcNow,
+        Estado = "Disponible"
+    };
+
+    private string errorMessage = string.Empty;
+    private bool isProcessing = false;
+
+    private async Task HandleCreate()
+    {
+        if (excedente.IdEstablecimiento <= 0 || excedente.IdCategoriaAlimento <= 0)
+        {
+            errorMessage = "Debe seleccionar un establecimiento y una categoría válidos.";
+            return;
+        }
+
+        if (excedente.FechaLimiteConsumo.Date < DateTime.Today)
+        {
+            errorMessage = "La fecha límite de consumo no puede estar en el pasado.";
+            return;
+        }
+
+        isProcessing = true;
+        errorMessage = string.Empty;
+
+        try
+        {
+            await Servicio.CrearAsync(excedente);
+            NavigationManager.NavigateTo("/excedentes");
+        }
+        catch (HttpRequestException)
+        {
+            errorMessage = "No fue posible guardar el registro. Verifique la conexión con el servidor.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error al registrar: {ex.Message}";
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+}

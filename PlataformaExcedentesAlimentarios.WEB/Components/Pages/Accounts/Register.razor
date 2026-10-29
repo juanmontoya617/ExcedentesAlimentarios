@@ -1,0 +1,121 @@
+﻿@page "/register"
+@using PlataformaExcedentesAlimentarios.Shared.DTOs
+@using PlataformaExcedentesAlimentarios.WEB.Services
+@inject IAccountsService AccountsService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Registro de Usuario</PageTitle>
+
+<div class="row justify-content-center mt-4 mb-5">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-success text-white text-center py-3">
+                <h4 class="mb-0">Crear Cuenta</h4>
+                <small>Plataforma de Excedentes Alimentarios</small>
+            </div>
+            <div class="card-body p-4">
+                @if (!string.IsNullOrEmpty(errorMessage))
+                {
+                    <div class="alert alert-danger py-2" role="alert">
+                        @errorMessage
+                    </div>
+                }
+
+                @if (isSuccess)
+                {
+                    <div class="alert alert-success py-2" role="alert">
+                        Usuario registrado exitosamente. Redirigiendo al inicio de sesión...
+                    </div>
+                }
+
+                <EditForm Model="userDTO" OnValidSubmit="HandleRegister">
+                    <DataAnnotationsValidator />
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Nombres</label>
+                            <InputText @bind-Value="userDTO.FirstName" class="form-control" placeholder="Juan" />
+                            <ValidationMessage For="@(() => userDTO.FirstName)" class="text-danger small" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Apellidos</label>
+                            <InputText @bind-Value="userDTO.LastName" class="form-control" placeholder="Pérez" />
+                            <ValidationMessage For="@(() => userDTO.LastName)" class="text-danger small" />
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label">Correo Electrónico</label>
+                            <InputText @bind-Value="userDTO.Email" class="form-control" placeholder="correo@ejemplo.com" />
+                            <ValidationMessage For="@(() => userDTO.Email)" class="text-danger small" />
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label">Foto de Perfil (URL opcional)</label>
+                            <InputText @bind-Value="userDTO.PhotoUrl" class="form-control" placeholder="https://..." />
+                            <ValidationMessage For="@(() => userDTO.PhotoUrl)" class="text-danger small" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Contraseña</label>
+                            <InputText @bind-Value="userDTO.Password" type="password" class="form-control" placeholder="••••••••" />
+                            <ValidationMessage For="@(() => userDTO.Password)" class="text-danger small" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Confirmar Contraseña</label>
+                            <InputText @bind-Value="userDTO.PasswordConfirm" type="password" class="form-control" placeholder="••••••••" />
+                            <ValidationMessage For="@(() => userDTO.PasswordConfirm)" class="text-danger small" />
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-success" disabled="@isLoading">
+                            @if (isLoading)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                <span>Registrando...</span>
+                            }
+                            else
+                            {
+                                <span>Registrarse</span>
+                            }
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+            <div class="card-footer bg-light text-center py-3">
+                <span class="text-muted small">¿Ya tienes una cuenta? </span>
+                <a href="/login" class="text-success text-decoration-none fw-semibold">Inicia sesión</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private UserDTO userDTO = new();
+    private string errorMessage = string.Empty;
+    private bool isLoading = false;
+    private bool isSuccess = false;
+
+    private async Task HandleRegister()
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
+
+        var success = await AccountsService.RegisterAsync(userDTO);
+
+        if (success)
+        {
+            isSuccess = true;
+            await Task.Delay(1500);
+            NavigationManager.NavigateTo("/login");
+        }
+        else
+        {
+            errorMessage = "No fue posible registrar el usuario. Verifique los datos ingresados o si el correo ya existe.";
+        }
+
+        isLoading = false;
+    }
+}

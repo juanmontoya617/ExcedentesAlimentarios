@@ -4,7 +4,6 @@ using PlataformaExcedentesAlimentarios.WEB;
 using PlataformaExcedentesAlimentarios.WEB.Components;
 using PlataformaExcedentesAlimentarios.WEB.Services;
 
-
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 
 builder.RootComponents.Add<App>("#app");
@@ -15,6 +14,8 @@ builder.Services.AddScoped(sp =>
     {
         BaseAddress = new Uri("https://localhost:7147/")
     });
+
 builder.Services.AddScoped<ExcedentesService>();
+builder.Services.AddScoped<IAccountsService, AccountsService>();
 
 await builder.Build().RunAsync();
