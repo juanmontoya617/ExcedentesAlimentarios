@@ -1,0 +1,110 @@
+﻿@using PlataformaExcedentesAlimentarios.WEB.Services
+@inject ExcedentesService Servicio
+
+<EditForm Model="Excedente" OnValidSubmit="OnValidSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="card mb-4 shadow-sm border-0">
+        <div class="card-header bg-success text-white py-2">
+            <h5 class="mb-0">@(Excedente.IdExcedente == 0 ? "Registrar Excedente" : "Editar Excedente")</h5>
+        </div>
+
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Título</label>
+                <InputText class="form-control" @bind-Value="Excedente.Titulo" placeholder="Ej. Frutas y verduras" />
+                <ValidationMessage For="@(() => Excedente.Titulo)" class="text-danger small" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Descripción</label>
+                <InputTextArea class="form-control" @bind-Value="Excedente.Descripcion" rows="3" />
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Cantidad publicada</label>
+                    <InputNumber class="form-control" @bind-Value="Excedente.CantidadPublicada" />
+                    <ValidationMessage For="@(() => Excedente.CantidadPublicada)" class="text-danger small" />
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Unidad de medida</label>
+                    <InputSelect class="form-select" @bind-Value="Excedente.UnidadMedida">
+                        <option value="kg">Kilogramos (kg)</option>
+                        <option value="g">Gramos (g)</option>
+                        <option value="litros">Litros</option>
+                        <option value="unidades">Unidades</option>
+                    </InputSelect>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Fecha límite de consumo</label>
+                <InputDate class="form-control" @bind-Value="Excedente.FechaLimiteConsumo" />
+                <ValidationMessage For="@(() => Excedente.FechaLimiteConsumo)" class="text-danger small" />
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Establecimiento</label>
+                    <InputSelect class="form-select" @bind-Value="Excedente.IdEstablecimiento">
+                        <option value="0">Seleccione un establecimiento</option>
+                        @foreach (var establecimiento in establecimientos)
+                        {
+                            <option value="@establecimiento.IdEstablecimiento">@establecimiento.Nombre</option>
+                        }
+                    </InputSelect>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Categoría de alimento</label>
+                    <InputSelect class="form-select" @bind-Value="Excedente.IdCategoriaAlimento">
+                        <option value="0">Seleccione una categoría</option>
+                        @foreach (var categoria in categorias)
+                        {
+                            <option value="@categoria.IdCategoriaAlimento">@categoria.NombreCategoria</option>
+                        }
+                    </InputSelect>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-3">
+                <button type="submit" class="btn btn-success" disabled="@IsProcessing">
+                    @(IsProcessing ? "Guardando..." : "Guardar")
+                </button>
+                <a href="/excedentes" class="btn btn-secondary">Regresar</a>
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    [EditorRequired]
+    public ExcedentesService.ExcedenteDto Excedente { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnValidSubmit { get; set; }
+
+    [Parameter]
+    public bool IsProcessing { get; set; }
+
+    private List<ExcedentesService.EstablecimientoDto> establecimientos = new();
+    private List<ExcedentesService.CategoriaDto> categorias = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            establecimientos = await Servicio.ObtenerEstablecimientosAsync();
+            categorias = await Servicio.ObtenerCategoriasAsync();
+        }
+        catch
+        {
+            establecimientos = new();
+            categorias = new();
+        }
+    }
+}

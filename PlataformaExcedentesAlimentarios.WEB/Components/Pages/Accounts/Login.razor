@@ -1,0 +1,85 @@
+﻿@page "/login"
+@using PlataformaExcedentesAlimentarios.Shared.DTOs
+@using PlataformaExcedentesAlimentarios.WEB.Services
+@inject IAccountsService AccountsService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Iniciar Sesión</PageTitle>
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-success text-white text-center py-3">
+                <h4 class="mb-0">Iniciar Sesión</h4>
+                <small>Plataforma de Excedentes Alimentarios</small>
+            </div>
+            <div class="card-body p-4">
+                @if (!string.IsNullOrEmpty(errorMessage))
+                {
+                    <div class="alert alert-danger py-2" role="alert">
+                        @errorMessage
+                    </div>
+                }
+
+                <EditForm Model="loginDTO" OnValidSubmit="HandleLogin">
+                    <DataAnnotationsValidator />
+
+                    <div class="mb-3">
+                        <label class="form-label">Correo Electrónico</label>
+                        <InputText @bind-Value="loginDTO.Email" class="form-control" placeholder="correo@ejemplo.com" />
+                        <ValidationMessage For="@(() => loginDTO.Email)" class="text-danger small" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Contraseña</label>
+                        <InputText @bind-Value="loginDTO.Password" type="password" class="form-control" placeholder="••••••••" />
+                        <ValidationMessage For="@(() => loginDTO.Password)" class="text-danger small" />
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-success" disabled="@isLoading">
+                            @if (isLoading)
+                            {
+                                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                <span>Verificando...</span>
+                            }
+                            else
+                            {
+                                <span>Ingresar</span>
+                            }
+                        </button>
+                    </div>
+                </EditForm>
+            </div>
+            <div class="card-footer bg-light text-center py-3">
+                <span class="text-muted small">¿No tienes una cuenta? </span>
+                <a href="/register" class="text-success text-decoration-none fw-semibold">Regístrate aquí</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private LoginDTO loginDTO = new();
+    private string errorMessage = string.Empty;
+    private bool isLoading = false;
+
+    private async Task HandleLogin()
+    {
+        isLoading = true;
+        errorMessage = string.Empty;
+
+        var success = await AccountsService.LoginAsync(loginDTO);
+
+        if (success)
+        {
+            NavigationManager.NavigateTo("/");
+        }
+        else
+        {
+            errorMessage = "Credenciales incorrectas. Verifique su correo y contraseña.";
+        }
+
+        isLoading = false;
+    }
+}

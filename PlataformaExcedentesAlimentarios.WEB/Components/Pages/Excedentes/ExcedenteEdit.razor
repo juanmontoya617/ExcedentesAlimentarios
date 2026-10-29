@@ -1,0 +1,94 @@
+﻿@page "/excedentes/edit/{Id:int}"
+@using PlataformaExcedentesAlimentarios.WEB.Services
+@inject ExcedentesService Servicio
+@inject NavigationManager NavigationManager
+
+<PageTitle>Editar Excedente</PageTitle>
+
+<div class="container mt-4 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            @if (isLoading)
+            {
+                <div class="text-center py-5">
+                    <div class="spinner-border text-success" role="status"></div>
+                    <p class="mt-2 text-muted">Cargando excedente...</p>
+                </div>
+            }
+            else if (excedente is null)
+            {
+                <div class="alert alert-warning">No se encontró el registro solicitado.</div>
+                <a href="/excedentes" class="btn btn-outline-secondary">Regresar al listado</a>
+            }
+            else
+            {
+                @if (!string.IsNullOrEmpty(errorMessage))
+                {
+                    <div class="alert alert-danger py-2 mb-3">@errorMessage</div>
+                }
+
+                <ExcedenteForm Excedente="excedente"
+                               OnValidSubmit="HandleUpdate"
+                               IsProcessing="isProcessing" />
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private ExcedentesService.ExcedenteDto? excedente;
+    private bool isLoading = true;
+    private bool isProcessing = false;
+    private string errorMessage = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            excedente = await Servicio.ObtenerPorIdAsync(Id);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error al obtener datos: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task HandleUpdate()
+    {
+        if (excedente is null) return;
+
+        if (excedente.IdEstablecimiento <= 0 || excedente.IdCategoriaAlimento <= 0)
+        {
+            errorMessage = "Debe seleccionar un establecimiento y una categoría válidos.";
+            return;
+        }
+
+        isProcessing = true;
+        errorMessage = string.Empty;
+
+        try
+        {
+            await Servicio.ActualizarAsync(Id, excedente);
+            NavigationManager.NavigateTo("/excedentes");
+        }
+        catch (HttpRequestException)
+        {
+            errorMessage = "No fue posible actualizar el registro. Verifique el servidor.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error al actualizar: {ex.Message}";
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+}

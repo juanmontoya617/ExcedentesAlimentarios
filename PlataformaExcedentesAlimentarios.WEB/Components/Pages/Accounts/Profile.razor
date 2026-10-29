@@ -1,0 +1,106 @@
+﻿@page "/profile"
+@using PlataformaExcedentesAlimentarios.Shared.Entities
+@using PlataformaExcedentesAlimentarios.WEB.Services
+@inject IAccountsService AccountsService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Mi Perfil</PageTitle>
+
+<div class="container mt-4 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-success text-white py-3">
+                    <h4 class="mb-0">Mi Perfil</h4>
+                    <small>Datos del usuario autenticado</small>
+                </div>
+                <div class="card-body p-4">
+                    @if (isLoading)
+                    {
+                        <div class="text-center py-5">
+                            <div class="spinner-border text-success" role="status">
+                                <span class="visually-hidden">Cargando...</span>
+                            </div>
+                            <p class="mt-2 text-muted">Cargando datos del perfil...</p>
+                        </div>
+                    }
+                    else if (user is null)
+                    {
+                        <div class="alert alert-warning" role="alert">
+                            No se pudo cargar la información del perfil o no ha iniciado sesión.
+                        </div>
+                        <div class="text-center mt-3">
+                            <a href="/login" class="btn btn-outline-success">Ir al inicio de sesión</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex align-items-center mb-4">
+                            @if (!string.IsNullOrEmpty(user.PhotoUrl))
+                            {
+                                <img src="@user.PhotoUrl" alt="Foto de perfil" class="rounded-circle me-3 border" style="width: 80px; height: 80px; object-fit: cover;" />
+                            }
+                            else
+                            {
+                                <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center me-3" style="width: 80px; height: 80px; font-size: 2rem;">
+                                    @(string.IsNullOrEmpty(user.FirstName) ? "U" : user.FirstName[0].ToString().ToUpper())
+                                </div>
+                            }
+                            <div>
+                                <h5 class="mb-0">@user.FirstName @user.LastName</h5>
+                                <span class="text-muted small">@user.Email</span>
+                            </div>
+                        </div>
+
+                        <div class="list-group list-group-flush mb-4">
+                            <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <span class="fw-semibold text-muted">Nombre completo:</span>
+                                <span>@user.FirstName @user.LastName</span>
+                            </div>
+                            <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <span class="fw-semibold text-muted">Correo electrónico:</span>
+                                <span>@user.Email</span>
+                            </div>
+                            <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <span class="fw-semibold text-muted">Identificador:</span>
+                                <span>@user.Id</span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="/change-password" class="btn btn-outline-secondary">Cambiar Contraseña</a>
+                            <button class="btn btn-danger" @onclick="HandleLogout">Cerrar Sesión</button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private User? user;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            user = await AccountsService.GetProfileAsync();
+        }
+        catch
+        {
+            user = null;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task HandleLogout()
+    {
+        await AccountsService.LogoutAsync();
+        NavigationManager.NavigateTo("/login");
+    }
+}
