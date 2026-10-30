@@ -1,5 +1,288 @@
-﻿<h3>SolicitudEdit</h3>
+﻿@page "/solicitudes/edit/{Id:int}"
+
+@using PlataformaExcedentesAlimentarios.Shared.Enums
+@using PlataformaExcedentesAlimentarios.WEB.Services
+
+@inject SolicitudesService SolicitudesService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Editar solicitud</PageTitle>
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Editar solicitud</h3>
+            <p class="text-muted mb-0">
+                Consulta la información y actualiza el estado de la solicitud.
+            </p>
+        </div>
+
+        <button class="btn btn-outline-secondary"
+                @onclick="Volver">
+            Volver al listado
+        </button>
+    </div>
+
+    @if (Cargando)
+    {
+        <div class="alert alert-info">
+            Cargando información de la solicitud...
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <div class="alert alert-danger" role="alert">
+            @Error
+        </div>
+    }
+    else if (SolicitudActual is not null)
+    {
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="mb-0">Información de la solicitud</h5>
+            </div>
+
+            <div class="card-body">
+
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">
+                            Código de solicitud
+                        </label>
+                        <p>@SolicitudActual.CodigoSolicitud</p>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">
+                            Fecha de solicitud
+                        </label>
+                        <p>
+                            @SolicitudActual.FechaSolicitud.ToString("dd/MM/yyyy HH:mm")
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">
+                        Justificación
+                    </label>
+                    <p>@SolicitudActual.Justificacion</p>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">
+                        Usuario solicitante
+                    </label>
+                    <p>@SolicitudActual.UserId</p>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">
+                        Estado actual
+                    </label>
+
+                    <p>
+                        <span class="@ObtenerClaseEstado(SolicitudActual.Estado)">
+                            @ObtenerNombreEstado(SolicitudActual.Estado)
+                        </span>
+                    </p>
+                </div>
+
+                @if (SolicitudActual.Detalles is not null &&
+                     SolicitudActual.Detalles.Count > 0)
+                {
+                    <h5 class="mt-4">Excedentes solicitados</h5>
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Excedente</th>
+                                    <th>Cantidad solicitada</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @foreach (var detalle in SolicitudActual.Detalles)
+                                {
+                                    <tr>
+                                        <td>@detalle.Excedente</td>
+                                        <td>@detalle.CantidadSolicitada</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+                @if (EsPendiente)
+                {
+                    <hr />
+
+                    <div class="mb-3">
+                        <label class="form-label">
+                            Nuevo estado
+                        </label>
+
+                        <InputSelect class="form-select"
+                                     @bind-Value="EstadoSeleccionado">
+                            <option value="@EstadoSolicitud.Aprobada">
+                                Aprobada
+                            </option>
+
+                            <option value="@EstadoSolicitud.Rechazada">
+                                Rechazada
+                            </option>
+
+                            <option value="@EstadoSolicitud.Cancelada">
+                                Cancelada
+                            </option>
+                        </InputSelect>
+                    </div>
+
+                    <button class="btn btn-primary"
+                            @onclick="ActualizarEstadoAsync"
+                            disabled="@Guardando">
+                        @(Guardando ? "Actualizando..." : "Guardar cambios")
+                    </button>
+                }
+                else
+                {
+                    <div class="alert alert-secondary mt-3">
+                        Esta solicitud ya no está pendiente, por lo que no se puede cambiar su estado desde este formulario.
+                    </div>
+                }
+
+                <button class="btn btn-secondary mt-3 ms-2"
+                        @onclick="Volver"
+                        disabled="@Guardando">
+                    Regresar
+                </button>
+
+            </div>
+        </div>
+    }
+</div>
 
 @code {
+    [Parameter]
+    public int Id { get; set; }
 
+    private SolicitudesService.SolicitudDto? SolicitudActual;
+
+    private EstadoSolicitud EstadoSeleccionado = EstadoSolicitud.Aprobada;
+
+    private bool Cargando = true;
+
+    private bool Guardando;
+
+    private string? Error;
+
+    private bool EsPendiente =>
+        string.Equals(
+            SolicitudActual?.Estado,
+            nameof(EstadoSolicitud.Pendiente),
+            StringComparison.OrdinalIgnoreCase
+        );
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await CargarSolicitudAsync();
+    }
+
+    private async Task CargarSolicitudAsync()
+    {
+        Cargando = true;
+        Error = null;
+
+        try
+        {
+            SolicitudActual =
+                await SolicitudesService.ObtenerPorIdAsync(Id);
+
+            if (SolicitudActual is null)
+            {
+                Error = "No se encontró la solicitud solicitada.";
+            }
+        }
+        catch (HttpRequestException)
+        {
+            Error = "No fue posible conectar con la API. Verifica que esté ejecutándose.";
+        }
+        catch (Exception)
+        {
+            Error = "Ocurrió un error al cargar la solicitud.";
+        }
+        finally
+        {
+            Cargando = false;
+        }
+    }
+
+    private async Task ActualizarEstadoAsync()
+    {
+        Error = null;
+
+        if (SolicitudActual is null || !EsPendiente)
+        {
+            Error = "Solo se pueden actualizar solicitudes pendientes.";
+            return;
+        }
+
+        Guardando = true;
+
+        try
+        {
+            await SolicitudesService.ActualizarEstadoAsync(
+                Id,
+                EstadoSeleccionado
+            );
+
+            NavigationManager.NavigateTo("/solicitudes");
+        }
+        catch (HttpRequestException)
+        {
+            Error = "No fue posible conectar con la API para actualizar el estado.";
+        }
+        catch (Exception)
+        {
+            Error = "Ocurrió un error al actualizar el estado de la solicitud.";
+        }
+        finally
+        {
+            Guardando = false;
+        }
+    }
+
+    private string ObtenerNombreEstado(string estado)
+    {
+        return estado.ToLowerInvariant() switch
+        {
+            "pendiente" => "Pendiente",
+            "aprobada" => "Aprobada",
+            "rechazada" => "Rechazada",
+            "cancelada" => "Cancelada",
+            "entregada" => "Entregada",
+            _ => estado
+        };
+    }
+
+    private string ObtenerClaseEstado(string estado)
+    {
+        return estado.ToLowerInvariant() switch
+        {
+            "pendiente" => "badge bg-warning text-dark",
+            "aprobada" => "badge bg-success",
+            "rechazada" => "badge bg-danger",
+            "cancelada" => "badge bg-secondary",
+            "entregada" => "badge bg-primary",
+            _ => "badge bg-light text-dark"
+        };
+    }
+
+    private void Volver()
+    {
+        NavigationManager.NavigateTo("/solicitudes");
+    }
 }
