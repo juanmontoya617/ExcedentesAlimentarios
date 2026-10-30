@@ -1,5 +1,168 @@
-﻿<h3>CategoriasIndex</h3>
+﻿@page "/categorias"
+
+@inject CategoriasService CategoriasService
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Categorías</PageTitle>
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Gestión de Categorías</h2>
+            <p class="text-muted">
+                Administración de categorías de alimentos.
+            </p>
+        </div>
+
+        <button class="btn btn-success"
+                @onclick="CrearCategoria">
+            Nueva Categoría
+        </button>
+    </div>
+
+    @if (Cargando)
+    {
+        <div class="alert alert-info">
+            Cargando categorías...
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(Error))
+    {
+        <div class="alert alert-danger">
+            @Error
+        </div>
+    }
+    else if (Categorias.Count == 0)
+    {
+        <div class="alert alert-warning">
+            No hay categorías registradas.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+
+            <table class="table table-striped table-hover align-middle">
+
+                <thead class="table-success">
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre de categoría</th>
+                        <th>Condición de conservación</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var categoria in Categorias)
+                    {
+                        <tr>
+                            <td>@categoria.IdCategoriaAlimento</td>
+
+                            <td>@categoria.NombreCategoria</td>
+
+                            <td>@categoria.CondicionConservacion</td>
+
+                            <td class="text-center">
+
+                                <button class="btn btn-warning btn-sm me-2"
+                                        @onclick="() => EditarCategoria(categoria.IdCategoriaAlimento)">
+                                    Editar
+                                </button>
+
+                                <button class="btn btn-danger btn-sm"
+                                        @onclick="() => EliminarCategoria(categoria.IdCategoriaAlimento)">
+                                    Eliminar
+                                </button>
+
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+
+</div>
 
 @code {
+    private List<CategoriaAlimento> Categorias = new();
 
+    private bool Cargando = true;
+
+    private string? Error;
+
+    // Cargar categorías al iniciar la página
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarCategorias();
+    }
+
+    // Consultar categorías mediante el servicio HTTP
+    private async Task CargarCategorias()
+    {
+        Cargando = true;
+        Error = null;
+
+        try
+        {
+            Categorias = await CategoriasService.GetAsync();
+        }
+        catch (Exception)
+        {
+            Error = "No fue posible cargar las categorías. Verifica la conexión con la API.";
+        }
+        finally
+        {
+            Cargando = false;
+        }
+    }
+
+    // Navegar a la página de creación
+    private void CrearCategoria()
+    {
+        Navigation.NavigateTo("/categorias/create");
+    }
+
+    // Navegar a la página de edición
+    private void EditarCategoria(int id)
+    {
+        Navigation.NavigateTo($"/categorias/edit/{id}");
+    }
+
+    // Eliminar una categoría
+    private async Task EliminarCategoria(int id)
+    {
+        bool confirmar = await JS.InvokeAsync<bool>(
+            "confirm",
+            "¿Estás seguro de eliminar esta categoría?"
+        );
+
+        if (!confirmar)
+        {
+            return;
+        }
+
+        try
+        {
+            using var respuesta = await CategoriasService.DeleteAsync(id);
+
+            if (respuesta.IsSuccessStatusCode)
+            {
+                await CargarCategorias();
+            }
+            else
+            {
+                Error = "No se pudo eliminar la categoría. Verifica si está relacionada con excedentes alimentarios.";
+            }
+        }
+        catch (Exception)
+        {
+            Error = "Ocurrió un error al comunicarse con la API.";
+        }
+    }
 }
