@@ -1,15 +1,12 @@
-﻿@page "/solicitudes/edit/{Id:int}"
-
+﻿@page "/solicitudes/edit/{Id}"
 @using PlataformaExcedentesAlimentarios.Shared.Enums
 @using PlataformaExcedentesAlimentarios.WEB.Services
-
 @inject SolicitudesService SolicitudesService
 @inject NavigationManager NavigationManager
 
 <PageTitle>Editar solicitud</PageTitle>
 
 <div class="container mt-4">
-
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h3>Editar solicitud</h3>
@@ -18,8 +15,7 @@
             </p>
         </div>
 
-        <button class="btn btn-outline-secondary"
-                @onclick="Volver">
+        <button class="btn btn-outline-secondary" @onclick="Volver">
             Volver al listado
         </button>
     </div>
@@ -44,7 +40,6 @@
             </div>
 
             <div class="card-body">
-
                 <div class="row mb-3">
                     <div class="col-md-6">
                         <label class="form-label fw-bold">
@@ -159,15 +154,18 @@
                         disabled="@Guardando">
                     Regresar
                 </button>
-
             </div>
         </div>
     }
+
 </div>
 
 @code {
     [Parameter]
-    public int Id { get; set; }
+    public string? Id { get; set; }
+
+    private int IdSolicitud =>
+        int.TryParse(Id, out var id) ? id : 0;
 
     private SolicitudesService.SolicitudDto? SolicitudActual;
 
@@ -195,24 +193,33 @@
     {
         Cargando = true;
         Error = null;
+        SolicitudActual = null;
 
         try
         {
+            if (IdSolicitud <= 0)
+            {
+                Error = "El identificador de la solicitud no es válido.";
+                return;
+            }
+
             SolicitudActual =
-                await SolicitudesService.ObtenerPorIdAsync(Id);
+                await SolicitudesService.ObtenerPorIdAsync(IdSolicitud);
 
             if (SolicitudActual is null)
             {
                 Error = "No se encontró la solicitud solicitada.";
+                return;
+            }
+
+            if (EsPendiente)
+            {
+                EstadoSeleccionado = EstadoSolicitud.Aprobada;
             }
         }
-        catch (HttpRequestException)
+        catch (Exception ex)
         {
-            Error = "No fue posible conectar con la API. Verifica que esté ejecutándose.";
-        }
-        catch (Exception)
-        {
-            Error = "Ocurrió un error al cargar la solicitud.";
+            Error = $"No fue posible cargar la solicitud: {ex.Message}";
         }
         finally
         {
@@ -230,24 +237,26 @@
             return;
         }
 
+        if (IdSolicitud <= 0)
+        {
+            Error = "El identificador de la solicitud no es válido.";
+            return;
+        }
+
         Guardando = true;
 
         try
         {
             await SolicitudesService.ActualizarEstadoAsync(
-                Id,
+                IdSolicitud,
                 EstadoSeleccionado
             );
 
             NavigationManager.NavigateTo("/solicitudes");
         }
-        catch (HttpRequestException)
+        catch (Exception ex)
         {
-            Error = "No fue posible conectar con la API para actualizar el estado.";
-        }
-        catch (Exception)
-        {
-            Error = "Ocurrió un error al actualizar el estado de la solicitud.";
+            Error = $"No fue posible actualizar el estado: {ex.Message}";
         }
         finally
         {
@@ -285,4 +294,5 @@
     {
         NavigationManager.NavigateTo("/solicitudes");
     }
+
 }

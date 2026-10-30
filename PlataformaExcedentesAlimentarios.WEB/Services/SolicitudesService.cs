@@ -40,22 +40,34 @@ public class SolicitudesService
                 }).ToList()
             });
 
-        respuesta.EnsureSuccessStatusCode();
+        await AsegurarRespuestaExitosaAsync(respuesta);
     }
 
     public async Task ActualizarEstadoAsync(
         int id,
         EstadoSolicitud estado)
     {
+        var solicitudActual = await ObtenerPorIdAsync(id);
+
+        if (solicitudActual is null)
+        {
+            throw new InvalidOperationException(
+                $"No se encontró la solicitud con identificador {id}.");
+        }
+
         var respuesta = await _http.PutAsJsonAsync(
             $"api/Solicitudes/{id}",
             new
             {
-                IdSolicitud = id,
-                EstadoSolicitud = estado
+                solicitudActual.IdSolicitud,
+                solicitudActual.CodigoSolicitud,
+                solicitudActual.FechaSolicitud,
+                solicitudActual.Justificacion,
+                EstadoSolicitud = estado,
+                solicitudActual.UserId
             });
 
-        respuesta.EnsureSuccessStatusCode();
+        await AsegurarRespuestaExitosaAsync(respuesta);
     }
 
     public async Task EliminarAsync(int id)
@@ -63,14 +75,30 @@ public class SolicitudesService
         var respuesta = await _http.DeleteAsync(
             $"api/Solicitudes/{id}");
 
-        respuesta.EnsureSuccessStatusCode();
+        await AsegurarRespuestaExitosaAsync(respuesta);
+    }
+
+    private static async Task AsegurarRespuestaExitosaAsync(
+        HttpResponseMessage respuesta)
+    {
+        if (!respuesta.IsSuccessStatusCode)
+        {
+            var detalle = await respuesta.Content.ReadAsStringAsync();
+
+            throw new HttpRequestException(
+                $"La API respondió {(int)respuesta.StatusCode} " +
+                $"({respuesta.ReasonPhrase}). Detalle: {detalle}");
+        }
     }
 
     public class SolicitudDto
     {
         public int IdSolicitud { get; set; }
+
         public string CodigoSolicitud { get; set; } = string.Empty;
+
         public DateTime FechaSolicitud { get; set; }
+
         public string Justificacion { get; set; } = string.Empty;
 
         public string Estado { get; set; } = string.Empty;
@@ -83,8 +111,12 @@ public class SolicitudesService
     public class DetalleSolicitudDto
     {
         public int IdDetalleSolicitud { get; set; }
+
         public int IdExcedente { get; set; }
+
         public string Excedente { get; set; } = string.Empty;
+
         public decimal CantidadSolicitada { get; set; }
     }
+
 }

@@ -17,7 +17,7 @@
 
             @if (!string.IsNullOrWhiteSpace(Error))
             {
-                <div class="alert alert-danger">
+                <div class="alert alert-danger" role="alert">
                     @Error
                 </div>
             }
@@ -78,11 +78,19 @@
                     <div class="col-md-2 d-flex align-items-end">
                         <button type="button"
                                 class="btn btn-outline-primary w-100"
-                                @onclick="AgregarExcedente">
+                                @onclick="AgregarExcedente"
+                                disabled="@(Excedentes.Count == 0)">
                             Agregar
                         </button>
                     </div>
                 </div>
+
+                @if (Excedentes.Count == 0)
+                {
+                    <div class="alert alert-warning">
+                        No hay excedentes disponibles para seleccionar.
+                    </div>
+                }
 
                 @if (Detalles.Count > 0)
                 {
@@ -182,27 +190,44 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Cargando = true;
+        Error = null;
+
         try
         {
-            var usuario = await AccountsService.GetProfileAsync();
-
-            if (usuario is null || string.IsNullOrWhiteSpace(usuario.Id))
+            // Primero identificamos al usuario.
+            try
             {
-                Error = "No se pudo identificar al usuario. Inicia sesión nuevamente.";
+                var usuario = await AccountsService.GetProfileAsync();
+
+                if (usuario is null || string.IsNullOrWhiteSpace(usuario.Id))
+                {
+                    Error = "No se pudo identificar al usuario. Inicia sesión nuevamente.";
+                    return;
+                }
+
+                SolicitudActual.UserId = usuario.Id;
+            }
+            catch (Exception ex)
+            {
+                Error = $"Error al obtener el perfil del usuario: {ex.Message}";
                 return;
             }
 
-            SolicitudActual.UserId = usuario.Id;
+            // Después cargamos los excedentes.
+            try
+            {
+                Excedentes = await ExcedentesService.ObtenerTodosAsync();
 
-            Excedentes = await ExcedentesService.ObtenerTodosAsync();
-        }
-        catch (HttpRequestException)
-        {
-            Error = "No fue posible cargar los datos. Verifica que la API esté ejecutándose y que tu sesión sea válida.";
-        }
-        catch (Exception)
-        {
-            Error = "Ocurrió un error al preparar el formulario.";
+                if (Excedentes.Count == 0)
+                {
+                    Error = "La consulta terminó correctamente, pero no hay excedentes registrados.";
+                }
+            }
+            catch (Exception ex)
+            {
+                Error = $"Error al cargar los excedentes: {ex.Message}";
+            }
         }
         finally
         {
