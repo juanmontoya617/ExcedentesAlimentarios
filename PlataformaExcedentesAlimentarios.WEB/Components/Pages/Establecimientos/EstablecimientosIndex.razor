@@ -1,5 +1,136 @@
-﻿<h3>EstablecimientosIndex</h3>
+﻿@page "/establecimientos"
+@using PlataformaExcedentesAlimentarios.Shared.Entities
+@using PlataformaExcedentesAlimentarios.WEB.Services
+@inject EstablecimientosService Servicio
+
+<PageTitle>Gestión de Establecimientos</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="mb-0 text-primary">Gestión de Establecimientos</h3>
+
+    <a href="/establecimientos/create" class="btn btn-primary">
+        Nuevo Establecimiento
+    </a>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(mensaje))
+{
+    <div class="alert alert-success">
+        @mensaje
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="alert alert-danger">
+        @error
+    </div>
+}
+
+@if (cargando)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-2">Cargando establecimientos...</p>
+    </div>
+}
+else if (establecimientos.Count == 0)
+{
+    <div class="alert alert-info">
+        No hay establecimientos registrados.
+    </div>
+}
+else
+{
+    <div class="table-responsive shadow-sm rounded">
+        <table class="table table-hover table-striped align-middle">
+            <thead class="table-primary">
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>NIT</th>
+                    <th>Código de sede</th>
+                    <th>Dirección</th>
+                    <th>Teléfono</th>
+                    <th>Ciudad</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var establecimiento in establecimientos)
+                {
+                    <tr>
+                        <td>@establecimiento.IdEstablecimiento</td>
+                        <td>@establecimiento.Nombre</td>
+                        <td>@establecimiento.Nit</td>
+                        <td>@(establecimiento.CodigoSede ?? "No registrado")</td>
+                        <td>@establecimiento.Direccion</td>
+                        <td>@establecimiento.Telefono</td>
+                        <td>@establecimiento.Ciudad</td>
+                        <td>
+                            <a href="@($"/establecimientos/edit/{establecimiento.IdEstablecimiento}")"
+                               class="btn btn-warning btn-sm mb-1">
+                                Editar
+                            </a>
+
+                            <button class="btn btn-danger btn-sm mb-1"
+                                    @onclick="() => EliminarAsync(establecimiento.IdEstablecimiento)">
+                                Eliminar
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
 
 @code {
+    private List<Establecimiento> establecimientos = new();
+    private bool cargando = true;
+    private string? mensaje;
+    private string? error;
 
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarDatosAsync();
+    }
+
+    private async Task CargarDatosAsync()
+    {
+        cargando = true;
+        error = null;
+
+        try
+        {
+            establecimientos = await Servicio.ObtenerTodosAsync();
+        }
+        catch (Exception)
+        {
+            error = "No fue posible cargar los establecimientos. Verifica que la API esté en ejecución.";
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task EliminarAsync(int id)
+    {
+        error = null;
+        mensaje = null;
+
+        try
+        {
+            await Servicio.EliminarAsync(id);
+            mensaje = "Establecimiento eliminado correctamente.";
+
+            await CargarDatosAsync();
+        }
+        catch (Exception)
+        {
+            error = "No se pudo eliminar el establecimiento.";
+        }
+    }
 }

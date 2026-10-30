@@ -1,5 +1,55 @@
-﻿<h3>EstablecimientoCreate</h3>
+﻿@page "/establecimientos/create"
+@using PlataformaExcedentesAlimentarios.Shared.Entities
+@using PlataformaExcedentesAlimentarios.WEB.Services
+@inject EstablecimientosService Servicio
+@inject NavigationManager Navegacion
+
+<PageTitle>Crear establecimiento</PageTitle>
+
+<h3 class="text-primary mb-4">Registrar establecimiento</h3>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        @if (!string.IsNullOrWhiteSpace(error))
+        {
+            <div class="alert alert-danger">@error</div>
+        }
+
+        <EstablecimientoForm Establecimiento="establecimiento"
+                             OnGuardar="CrearAsync"
+                             OnCancelar="Cancelar"
+                             TextoBoton="Registrar"
+                             Guardando="guardando" />
+    </div>
+</div>
 
 @code {
+    private Establecimiento establecimiento = new();
+    private bool guardando;
+    private string? error;
 
+    private async Task CrearAsync()
+    {
+        guardando = true;
+        error = null;
+
+        try
+        {
+            await Servicio.CrearAsync(establecimiento);
+            Navegacion.NavigateTo("/establecimientos");
+        }
+        catch (Exception)
+        {
+            error = "No se pudo crear el establecimiento. Verifica los datos y que el usuario responsable exista.";
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+
+    private void Cancelar()
+    {
+        Navegacion.NavigateTo("/establecimientos");
+    }
 }
