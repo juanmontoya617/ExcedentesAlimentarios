@@ -1,5 +1,215 @@
-﻿<h3>RegistroEntregaForm</h3>
+﻿@using PlataformaExcedentesAlimentarios.Shared.Entities
+@using PlataformaExcedentesAlimentarios.WEB.Services
+@inject SolicitudesService SolicitudesService
+
+<EditForm Model="@Modelo" OnValidSubmit="@Guardar">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0">Información de la entrega</h5>
+        </div>
+
+        <div class="card-body">
+            @if (!string.IsNullOrWhiteSpace(Error))
+            {
+                <div class="alert alert-danger" role="alert">
+                    @Error
+                </div>
+            }
+
+            @if (!EsEdicion)
+            {
+                <div class="mb-3">
+                    <label class="form-label" for="solicitud">Solicitud aprobada</label>
+
+                    <InputSelect id="solicitud"
+                                 class="form-select"
+                                 @bind-Value="Modelo.IdSolicitud">
+                        <option value="0">Seleccione una solicitud</option>
+
+                        @foreach (var solicitud in SolicitudesAprobadas)
+                        {
+                            <option value="@solicitud.IdSolicitud">
+                                @solicitud.CodigoSolicitud
+                            </option>
+                        }
+                    </InputSelect>
+
+                    <ValidationMessage For="@(() => Modelo.IdSolicitud)" />
+
+                    @if (CargandoSolicitudes)
+                    {
+                        <small class="text-muted">Cargando solicitudes...</small>
+                    }
+                    else if (SolicitudesAprobadas.Count == 0)
+                    {
+                        <small class="text-warning">
+                            No hay solicitudes aprobadas disponibles para registrar una entrega.
+                        </small>
+                    }
+                </div>
+            }
+
+            <div class="mb-3">
+                <label class="form-label" for="receptor">Nombre del receptor</label>
+
+                <InputText id="receptor"
+                           class="form-control"
+                           @bind-Value="Modelo.ReceptorNombre" />
+
+                <ValidationMessage For="@(() => Modelo.ReceptorNombre)" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label" for="documento">Documento del receptor</label>
+
+                <InputText id="documento"
+                           class="form-control"
+                           @bind-Value="Modelo.ReceptorDocumento" />
+
+                <ValidationMessage For="@(() => Modelo.ReceptorDocumento)" />
+            </div>
+
+            @if (EsEdicion)
+            {
+                <div class="mb-3">
+                    <label class="form-label" for="observaciones">Observaciones</label>
+
+                    <InputTextArea id="observaciones"
+                                   class="form-control"
+                                   rows="3"
+                                   @bind-Value="Modelo.Observaciones" />
+
+                    <ValidationMessage For="@(() => Modelo.Observaciones)" />
+                </div>
+            }
+            else
+            {
+                <div class="mb-3">
+                    <label class="form-label" for="observaciones">Observaciones (opcional)</label>
+
+                    <InputTextArea id="observaciones"
+                                   class="form-control"
+                                   rows="3"
+                                   @bind-Value="Modelo.Observaciones" />
+
+                    <ValidationMessage For="@(() => Modelo.Observaciones)" />
+                </div>
+            }
+        </div>
+
+        <div class="card-footer d-flex gap-2">
+            <button type="submit"
+                    class="btn btn-success"
+                    disabled="@Enviando">
+                @if (Enviando)
+                {
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    <span>Guardando...</span>
+                }
+                else
+                {
+                    <span>Guardar</span>
+                }
+            </button>
+
+            <button type="button"
+                    class="btn btn-secondary"
+                    @onclick="Cancelar"
+                    disabled="@Enviando">
+                Cancelar
+            </button>
+        </div>
+    </div>
+</EditForm>
 
 @code {
+    [Parameter]
+    public RegistroEntrega Modelo { get; set; } = new();
 
+    [Parameter]
+    public EventCallback<RegistroEntrega> OnGuardar { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancelar { get; set; }
+
+    [Parameter]
+    public bool EsEdicion { get; set; }
+
+    [Parameter]
+    public bool Enviando { get; set; }
+
+    private List<SolicitudesService.SolicitudDto> SolicitudesAprobadas = new();
+    private bool CargandoSolicitudes;
+    private string? Error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!EsEdicion)
+        {
+            await CargarSolicitudesAprobadasAsync();
+        }
+    }
+
+    private async Task CargarSolicitudesAprobadasAsync()
+    {
+        CargandoSolicitudes = true;
+        Error = null;
+
+        try
+        {
+            var solicitudes = await SolicitudesService.ObtenerTodosAsync();
+
+            SolicitudesAprobadas = solicitudes
+                .Where(s => string.Equals(
+                    s.Estado,
+                    "Aprobada",
+                    StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+        catch (HttpRequestException)
+        {
+            Error = "No fue posible conectar con la API para consultar las solicitudes.";
+        }
+        catch (Exception)
+        {
+            Error = "Ocurrió un error al cargar las solicitudes aprobadas.";
+        }
+        finally
+        {
+            CargandoSolicitudes = false;
+        }
+    }
+
+    private async Task Guardar()
+    {
+        Error = null;
+
+        if (!EsEdicion && Modelo.IdSolicitud <= 0)
+        {
+            Error = "Debes seleccionar una solicitud aprobada.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Modelo.ReceptorNombre))
+        {
+            Error = "Debes ingresar el nombre del receptor.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(Modelo.ReceptorDocumento))
+        {
+            Error = "Debes ingresar el documento del receptor.";
+            return;
+        }
+
+        await OnGuardar.InvokeAsync(Modelo);
+    }
+
+    private async Task Cancelar()
+    {
+        await OnCancelar.InvokeAsync();
+    }
 }
