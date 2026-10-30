@@ -1,5 +1,289 @@
-﻿<h3>SolicitudForm</h3>
+﻿@using Microsoft.AspNetCore.Components.Forms
+@using PlataformaExcedentesAlimentarios.Shared.Entities
+@using PlataformaExcedentesAlimentarios.WEB.Services
+
+@inject ExcedentesService ExcedentesService
+@inject IAccountsService AccountsService
+
+<EditForm Model="@SolicitudActual" OnValidSubmit="@GuardarAsync">
+    <DataAnnotationsValidator />
+
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0">Información de la solicitud</h5>
+        </div>
+
+        <div class="card-body">
+
+            @if (!string.IsNullOrWhiteSpace(Error))
+            {
+                <div class="alert alert-danger">
+                    @Error
+                </div>
+            }
+
+            @if (Cargando)
+            {
+                <div class="alert alert-info">
+                    Cargando información del formulario...
+                </div>
+            }
+            else
+            {
+                <div class="mb-3">
+                    <label class="form-label">Justificación</label>
+
+                    <InputTextArea class="form-control"
+                                   @bind-Value="SolicitudActual.Justificacion"
+                                   rows="3"
+                                   maxlength="300" />
+
+                    <ValidationMessage For="@(() => SolicitudActual.Justificacion)" />
+
+                    <small class="text-muted">
+                        Explica por qué necesitas los excedentes alimentarios.
+                    </small>
+                </div>
+
+                <hr />
+
+                <h5>Excedentes solicitados</h5>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-7">
+                        <label class="form-label">Excedente alimentario</label>
+
+                        <InputSelect class="form-select"
+                                     @bind-Value="IdExcedenteSeleccionado">
+                            <option value="0">Selecciona un excedente</option>
+
+                            @foreach (var excedente in Excedentes)
+                            {
+                                <option value="@excedente.IdExcedente">
+                                    @excedente.Titulo
+                                </option>
+                            }
+                        </InputSelect>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Cantidad</label>
+
+                        <InputNumber class="form-control"
+                                     @bind-Value="CantidadSeleccionada"
+                                     min="0.01"
+                                     step="0.01" />
+                    </div>
+
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="button"
+                                class="btn btn-outline-primary w-100"
+                                @onclick="AgregarExcedente">
+                            Agregar
+                        </button>
+                    </div>
+                </div>
+
+                @if (Detalles.Count > 0)
+                {
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Excedente</th>
+                                    <th>Cantidad solicitada</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @foreach (var detalle in Detalles)
+                                {
+                                    <tr @key="detalle.IdExcedente">
+                                        <td>
+                                            @ObtenerNombreExcedente(detalle.IdExcedente)
+                                        </td>
+
+                                        <td>
+                                            @detalle.CantidadSolicitada
+                                        </td>
+
+                                        <td>
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    @onclick="() => QuitarExcedente(detalle.IdExcedente)">
+                                                Quitar
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-secondary">
+                        Agrega al menos un excedente para continuar.
+                    </div>
+                }
+
+                <ValidationSummary />
+
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit"
+                            class="btn btn-primary"
+                            disabled="@(!PuedeGuardar)">
+                        @(Enviando ? "Guardando..." : "Guardar solicitud")
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            @onclick="Cancelar"
+                            disabled="@Enviando">
+                        Cancelar
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+</EditForm>
 
 @code {
+    [Parameter]
+    public EventCallback<Solicitud> OnGuardar { get; set; }
 
+    [Parameter]
+    public EventCallback OnCancelar { get; set; }
+
+    [Parameter]
+    public bool Enviando { get; set; }
+
+    private Solicitud SolicitudActual = new();
+
+    private List<ExcedentesService.ExcedenteDto> Excedentes = new();
+
+    private List<DetalleSolicitud> Detalles = new();
+
+    private int IdExcedenteSeleccionado;
+
+    private decimal CantidadSeleccionada = 1;
+
+    private bool Cargando = true;
+
+    private string? Error;
+
+    private bool PuedeGuardar =>
+        !Cargando
+        && !Enviando
+        && !string.IsNullOrWhiteSpace(SolicitudActual.UserId)
+        && !string.IsNullOrWhiteSpace(SolicitudActual.Justificacion)
+        && Detalles.Count > 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var usuario = await AccountsService.GetProfileAsync();
+
+            if (usuario is null || string.IsNullOrWhiteSpace(usuario.Id))
+            {
+                Error = "No se pudo identificar al usuario. Inicia sesión nuevamente.";
+                return;
+            }
+
+            SolicitudActual.UserId = usuario.Id;
+
+            Excedentes = await ExcedentesService.ObtenerTodosAsync();
+        }
+        catch (HttpRequestException)
+        {
+            Error = "No fue posible cargar los datos. Verifica que la API esté ejecutándose y que tu sesión sea válida.";
+        }
+        catch (Exception)
+        {
+            Error = "Ocurrió un error al preparar el formulario.";
+        }
+        finally
+        {
+            Cargando = false;
+        }
+    }
+
+    private void AgregarExcedente()
+    {
+        Error = null;
+
+        if (IdExcedenteSeleccionado <= 0)
+        {
+            Error = "Selecciona un excedente alimentario.";
+            return;
+        }
+
+        if (CantidadSeleccionada <= 0)
+        {
+            Error = "La cantidad debe ser mayor que cero.";
+            return;
+        }
+
+        if (Detalles.Any(d => d.IdExcedente == IdExcedenteSeleccionado))
+        {
+            Error = "Este excedente ya está agregado. Puedes modificar su cantidad antes de guardar.";
+            return;
+        }
+
+        Detalles.Add(new DetalleSolicitud
+        {
+            IdExcedente = IdExcedenteSeleccionado,
+            CantidadSolicitada = CantidadSeleccionada
+        });
+
+        IdExcedenteSeleccionado = 0;
+        CantidadSeleccionada = 1;
+    }
+
+    private void QuitarExcedente(int idExcedente)
+    {
+        var detalle = Detalles.FirstOrDefault(
+            d => d.IdExcedente == idExcedente
+        );
+
+        if (detalle is not null)
+        {
+            Detalles.Remove(detalle);
+        }
+    }
+
+    private string ObtenerNombreExcedente(int idExcedente)
+    {
+        return Excedentes.FirstOrDefault(
+            e => e.IdExcedente == idExcedente
+        )?.Titulo ?? $"Excedente #{idExcedente}";
+    }
+
+    private async Task GuardarAsync()
+    {
+        Error = null;
+
+        if (string.IsNullOrWhiteSpace(SolicitudActual.UserId))
+        {
+            Error = "No se identificó al usuario. Inicia sesión nuevamente.";
+            return;
+        }
+
+        if (Detalles.Count == 0)
+        {
+            Error = "Debes agregar al menos un excedente.";
+            return;
+        }
+
+        SolicitudActual.DetallesSolicitud = Detalles.ToList();
+
+        await OnGuardar.InvokeAsync(SolicitudActual);
+    }
+
+    private async Task Cancelar()
+    {
+        await OnCancelar.InvokeAsync();
+    }
 }
