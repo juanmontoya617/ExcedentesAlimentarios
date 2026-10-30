@@ -1,6 +1,90 @@
-﻿namespace PlataformaExcedentesAlimentarios.WEB.Services
+﻿using System.Net.Http.Json;
+using PlataformaExcedentesAlimentarios.Shared.Entities;
+using PlataformaExcedentesAlimentarios.Shared.Enums;
+
+namespace PlataformaExcedentesAlimentarios.WEB.Services;
+
+public class SolicitudesService
 {
-    public class SolicitudesService
+    private readonly HttpClient _http;
+
+    public SolicitudesService(HttpClient http)
     {
+        _http = http;
+    }
+
+    public async Task<List<SolicitudDto>> ObtenerTodosAsync()
+    {
+        return await _http.GetFromJsonAsync<List<SolicitudDto>>(
+            "api/Solicitudes") ?? new();
+    }
+
+    public async Task<SolicitudDto?> ObtenerPorIdAsync(int id)
+    {
+        return await _http.GetFromJsonAsync<SolicitudDto>(
+            $"api/Solicitudes/{id}");
+    }
+
+    public async Task CrearAsync(Solicitud solicitud)
+    {
+        var respuesta = await _http.PostAsJsonAsync(
+            "api/Solicitudes",
+            new
+            {
+                solicitud.Justificacion,
+                solicitud.UserId,
+                DetallesSolicitud = solicitud.DetallesSolicitud?.Select(d => new
+                {
+                    d.IdExcedente,
+                    d.CantidadSolicitada
+                }).ToList()
+            });
+
+        respuesta.EnsureSuccessStatusCode();
+    }
+
+    public async Task ActualizarEstadoAsync(
+        int id,
+        EstadoSolicitud estado)
+    {
+        var respuesta = await _http.PutAsJsonAsync(
+            $"api/Solicitudes/{id}",
+            new
+            {
+                IdSolicitud = id,
+                EstadoSolicitud = estado
+            });
+
+        respuesta.EnsureSuccessStatusCode();
+    }
+
+    public async Task EliminarAsync(int id)
+    {
+        var respuesta = await _http.DeleteAsync(
+            $"api/Solicitudes/{id}");
+
+        respuesta.EnsureSuccessStatusCode();
+    }
+
+    public class SolicitudDto
+    {
+        public int IdSolicitud { get; set; }
+        public string CodigoSolicitud { get; set; } = string.Empty;
+        public DateTime FechaSolicitud { get; set; }
+        public string Justificacion { get; set; } = string.Empty;
+
+        public string Estado { get; set; } = string.Empty;
+
+        public string UserId { get; set; } = string.Empty;
+
+        public List<DetalleSolicitudDto> Detalles { get; set; } = new();
+    }
+
+    public class DetalleSolicitudDto
+    {
+        public int IdDetalleSolicitud { get; set; }
+        public int IdExcedente { get; set; }
+        public string Excedente { get; set; } = string.Empty;
+        public decimal CantidadSolicitada { get; set; }
     }
 }
