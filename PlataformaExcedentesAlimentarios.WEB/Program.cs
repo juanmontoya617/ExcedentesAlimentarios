@@ -16,6 +16,7 @@ builder.Services.AddScoped(sp =>
     });
 
 builder.Services.AddScoped<ExcedentesService>();
+builder.Services.AddScoped<EstablecimientosService>();
 builder.Services.AddScoped<IAccountsService, AccountsService>();
 
 await builder.Build().RunAsync();

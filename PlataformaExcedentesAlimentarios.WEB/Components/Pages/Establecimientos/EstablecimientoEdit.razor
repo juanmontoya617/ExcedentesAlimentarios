@@ -1,5 +1,101 @@
-﻿<h3>EstablecimientoEdit</h3>
+﻿@page "/establecimientos/edit/{Id:int}"
+@using PlataformaExcedentesAlimentarios.Shared.Entities
+@using PlataformaExcedentesAlimentarios.WEB.Services
+@inject EstablecimientosService Servicio
+@inject NavigationManager Navegacion
+
+<PageTitle>Editar establecimiento</PageTitle>
+
+<h3 class="text-primary mb-4">Editar establecimiento</h3>
+
+@if (cargando)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p class="mt-2">Cargando establecimiento...</p>
+    </div>
+}
+else if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="alert alert-danger">@error</div>
+
+    <button class="btn btn-secondary" @onclick="Cancelar">
+        Volver
+    </button>
+}
+else if (establecimiento != null)
+{
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <EstablecimientoForm Establecimiento="establecimiento"
+                                 OnGuardar="GuardarAsync"
+                                 OnCancelar="Cancelar"
+                                 TextoBoton="Guardar cambios"
+                                 Guardando="guardando" />
+        </div>
+    </div>
+}
 
 @code {
+    [Parameter]
+    public int Id { get; set; }
 
+    private Establecimiento? establecimiento;
+    private bool cargando = true;
+    private bool guardando;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        cargando = true;
+        error = null;
+
+        try
+        {
+            establecimiento = await Servicio.ObtenerPorIdAsync(Id);
+
+            if (establecimiento == null)
+            {
+                error = "No se encontró el establecimiento solicitado.";
+            }
+        }
+        catch (Exception)
+        {
+            error = "No fue posible cargar el establecimiento. Verifica que la API esté en ejecución.";
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    private async Task GuardarAsync()
+    {
+        if (establecimiento == null)
+        {
+            return;
+        }
+
+        guardando = true;
+        error = null;
+
+        try
+        {
+            await Servicio.ActualizarAsync(Id, establecimiento);
+            Navegacion.NavigateTo("/establecimientos");
+        }
+        catch (Exception)
+        {
+            error = "No se pudieron guardar los cambios. Verifica los datos y que el usuario responsable exista.";
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+
+    private void Cancelar()
+    {
+        Navegacion.NavigateTo("/establecimientos");
+    }
 }
