@@ -1,5 +1,61 @@
-﻿<h3>CategoriaCreate</h3>
+﻿
+@page "/categorias/create"
+
+@inject CategoriasService CategoriasService
+@inject NavigationManager Navigation
+
+<PageTitle>Crear categoría</PageTitle>
+
+<div class="container mt-4">
+
+    <h2>Nueva categoría</h2>
+    <p class="text-muted">Registra una nueva categoría de alimentos.</p>
+
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <div class="alert alert-danger">
+            @Error
+        </div>
+    }
+
+    <CategoriaForm Categoria="@Categoria"
+                   TextoBoton="Guardar categoría"
+                   OnGuardar="@GuardarCategoria"
+                   OnCancelar="@Cancelar" />
+
+</div>
 
 @code {
+
+    private CategoriaAlimento Categoria = new();
+    private string? Error;
+
+    private async Task GuardarCategoria()
+    {
+        Error = null;
+
+        try
+        {
+            using var respuesta = await CategoriasService.PostAsync(Categoria);
+
+            if (respuesta.IsSuccessStatusCode)
+            {
+                Navigation.NavigateTo("/categorias");
+            }
+            else
+            {
+                Error = "No fue posible registrar la categoría. Verifica los datos ingresados.";
+            }
+        }
+        catch (Exception)
+        {
+            Error = "Ocurrió un error al comunicarse con la API.";
+        }
+    }
+
+    private void Cancelar()
+    {
+        Navigation.NavigateTo("/categorias");
+    }
 
 }
