@@ -1,5 +1,176 @@
-﻿<h3>RegistroEntregaEdit</h3>
+﻿@page "/registrosentrega/edit/{Id:int}"
+
+@using PlataformaExcedentesAlimentarios.Shared.Entities
+@using PlataformaExcedentesAlimentarios.WEB.Services
+
+@inject RegistrosEntregaService RegistrosEntregaService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Editar registro de entrega</PageTitle>
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-7">
+
+            <div class="mb-4">
+                <h3>Editar registro de entrega</h3>
+                <p class="text-muted">
+                    Modifica los datos del receptor y las observaciones de la entrega.
+                </p>
+            </div>
+
+            @if (Cargando)
+            {
+                <div class="text-center my-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Cargando...</span>
+                    </div>
+                    <p class="mt-2">Cargando registro de entrega...</p>
+                </div>
+            }
+            else if (!string.IsNullOrWhiteSpace(Error))
+            {
+                <div class="alert alert-danger" role="alert">
+                    @Error
+                </div>
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        @onclick="Volver">
+                    Volver
+                </button>
+            }
+            else if (RegistroActual is not null)
+            {
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <p class="mb-1">
+                            <strong>Código de solicitud:</strong>
+                            @CodigoSolicitud
+                        </p>
+
+                        <p class="mb-1">
+                            <strong>Fecha de entrega:</strong>
+                            @RegistroActual.FechaEntrega.ToString("dd/MM/yyyy HH:mm")
+                        </p>
+
+                        <p class="mb-0">
+                            <strong>Código de verificación:</strong>
+                            @(string.IsNullOrWhiteSpace(RegistroActual.CodigoVerificacion)
+                                ? "No disponible"
+                                : RegistroActual.CodigoVerificacion)
+                        </p>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(MensajeError))
+                {
+                    <div class="alert alert-danger" role="alert">
+                        @MensajeError
+                    </div>
+                }
+
+                <RegistroEntregaForm Modelo="@RegistroActual"
+                                     OnGuardar="@GuardarCambios"
+                                     OnCancelar="@Cancelar"
+                                     EsEdicion="true"
+                                     Enviando="@Guardando" />
+            }
+        </div>
+    </div>
+</div>
 
 @code {
+    [Parameter]
+    public int Id { get; set; }
 
+    private RegistroEntrega? RegistroActual;
+    private bool Cargando = true;
+    private bool Guardando;
+    private string? Error;
+    private string? MensajeError;
+    private string CodigoSolicitud = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await CargarRegistroAsync();
+    }
+
+    private async Task CargarRegistroAsync()
+    {
+        Cargando = true;
+        Error = null;
+        RegistroActual = null;
+
+        try
+        {
+            var registro = await RegistrosEntregaService.ObtenerPorIdAsync(Id);
+
+            if (registro is null)
+            {
+                Error = "No se encontró el registro de entrega solicitado.";
+                return;
+            }
+
+            CodigoSolicitud = registro.CodigoSolicitud;
+
+            RegistroActual = new RegistroEntrega
+            {
+                IdRegistroEntrega = registro.IdRegistroEntrega,
+                FechaEntrega = registro.FechaEntrega,
+                ReceptorNombre = registro.ReceptorNombre,
+                ReceptorDocumento = registro.ReceptorDocumento,
+                CodigoVerificacion = registro.CodigoVerificacion,
+                Observaciones = registro.Observaciones,
+                IdSolicitud = registro.IdSolicitud
+            };
+        }
+        catch (HttpRequestException)
+        {
+            Error = "No fue posible conectar con la API. Verifica que esté ejecutándose.";
+        }
+        catch (Exception)
+        {
+            Error = "Ocurrió un error al cargar el registro de entrega.";
+        }
+        finally
+        {
+            Cargando = false;
+        }
+    }
+
+    private async Task GuardarCambios(RegistroEntrega registro)
+    {
+        Guardando = true;
+        MensajeError = null;
+
+        try
+        {
+            await RegistrosEntregaService.ActualizarAsync(Id, registro);
+
+            NavigationManager.NavigateTo("/registrosentrega");
+        }
+        catch (HttpRequestException)
+        {
+            MensajeError = "No fue posible actualizar el registro. Verifica que la API esté ejecutándose.";
+        }
+        catch (Exception)
+        {
+            MensajeError = "Ocurrió un error al actualizar el registro de entrega.";
+        }
+        finally
+        {
+            Guardando = false;
+        }
+    }
+
+    private void Cancelar()
+    {
+        Volver();
+    }
+
+    private void Volver()
+    {
+        NavigationManager.NavigateTo("/registrosentrega");
+    }
 }
