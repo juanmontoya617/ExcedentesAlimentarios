@@ -1,5 +1,6 @@
 ﻿@using Microsoft.AspNetCore.Components.Routing
 @using PlataformaExcedentesAlimentarios.WEB.Components.Layout
+@using PlataformaExcedentesAlimentarios.WEB.Components.Pages
 
 <Router AppAssembly="@typeof(Program).Assembly">
     <Found Context="routeData">
@@ -7,6 +8,7 @@
                    DefaultLayout="@typeof(MainLayout)" />
         <FocusOnNavigate RouteData="@routeData" Selector="h1" />
     </Found>
+
     <NotFound>
         <PageTitle>Página no encontrada</PageTitle>
         <LayoutView Layout="@typeof(MainLayout)">
