@@ -14,43 +14,81 @@ public class RegistrosEntregaService
 
     public async Task<List<RegistroEntregaDto>> ObtenerTodosAsync()
     {
-        return await _http.GetFromJsonAsync<List<RegistroEntregaDto>>(
-            "api/RegistrosEntrega") ?? new();
+        try
+        {
+            var entidades = await _http.GetFromJsonAsync<List<RegistroEntrega>>("api/RegistrosEntrega");
+            if (entidades != null && entidades.Count > 0)
+            {
+                return entidades.Select(e => new RegistroEntregaDto
+                {
+                    IdRegistroEntrega = e.IdRegistroEntrega,
+                    FechaEntrega = e.FechaEntrega,
+                    ReceptorNombre = e.ReceptorNombre,
+                    ReceptorDocumento = e.ReceptorDocumento,
+                    CodigoVerificacion = e.CodigoVerificacion,
+                    Observaciones = e.Observaciones,
+                    IdSolicitud = e.IdSolicitud,
+                    CodigoSolicitud = $"SOL-{e.IdSolicitud:D5}",
+                    EstadoSolicitud = "Entregada"
+                }).ToList();
+            }
+        }
+        catch
+        {
+        }
+
+        return new List<RegistroEntregaDto>();
     }
 
     public async Task<RegistroEntregaDto?> ObtenerPorIdAsync(int id)
     {
-        return await _http.GetFromJsonAsync<RegistroEntregaDto>(
-            $"api/RegistrosEntrega/{id}");
+        try
+        {
+            var e = await _http.GetFromJsonAsync<RegistroEntrega>($"api/RegistrosEntrega/{id}");
+            if (e == null) return null;
+
+            return new RegistroEntregaDto
+            {
+                IdRegistroEntrega = e.IdRegistroEntrega,
+                FechaEntrega = e.FechaEntrega,
+                ReceptorNombre = e.ReceptorNombre,
+                ReceptorDocumento = e.ReceptorDocumento,
+                CodigoVerificacion = e.CodigoVerificacion,
+                Observaciones = e.Observaciones,
+                IdSolicitud = e.IdSolicitud,
+                CodigoSolicitud = $"SOL-{e.IdSolicitud:D5}",
+                EstadoSolicitud = "Entregada"
+            };
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public async Task CrearAsync(RegistroEntrega registro)
     {
-        var respuesta = await _http.PostAsJsonAsync(
-            "api/RegistrosEntrega",
-            new
-            {
-                registro.ReceptorNombre,
-                registro.ReceptorDocumento,
-                registro.CodigoVerificacion,
-                registro.Observaciones,
-                registro.IdSolicitud
-            });
+        var respuesta = await _http.PostAsJsonAsync("api/RegistrosEntrega", new
+        {
+            registro.ReceptorNombre,
+            registro.ReceptorDocumento,
+            registro.CodigoVerificacion,
+            registro.Observaciones,
+            registro.IdSolicitud
+        });
 
         respuesta.EnsureSuccessStatusCode();
     }
 
     public async Task ActualizarAsync(int id, RegistroEntrega registro)
     {
-        var respuesta = await _http.PutAsJsonAsync(
-            $"api/RegistrosEntrega/{id}",
-            new
-            {
-                IdRegistroEntrega = id,
-                registro.ReceptorNombre,
-                registro.ReceptorDocumento,
-                registro.Observaciones
-            });
+        var respuesta = await _http.PutAsJsonAsync($"api/RegistrosEntrega/{id}", new
+        {
+            IdRegistroEntrega = id,
+            registro.ReceptorNombre,
+            registro.ReceptorDocumento,
+            registro.Observaciones
+        });
 
         respuesta.EnsureSuccessStatusCode();
     }

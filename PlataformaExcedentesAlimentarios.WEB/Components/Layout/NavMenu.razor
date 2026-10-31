@@ -1,75 +1,67 @@
-﻿
-<div class="top-row ps-3 navbar navbar-dark bg-success">
+﻿<div class="top-row ps-3 navbar navbar-dark bg-success text-white">
     <div class="container-fluid">
-        <a class="navbar-brand" href="">Excedentes Alimentarios</a>
+        <a class="navbar-brand text-white fw-bold" href="">Excedentes Alimentarios</a>
     </div>
 </div>
 
-<div class="nav-scrollable">
-    <nav class="nav flex-column">
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
 
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="flex-column">
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span>
-                Inicio
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Inicio
             </NavLink>
         </div>
 
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="excedentes">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span>
-                Excedentes alimentarios
+                <span class="bi bi-box-seam-nav-menu" aria-hidden="true"></span> Excedentes alimentarios
             </NavLink>
         </div>
 
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="establecimientos">
-                <span class="bi bi-building" aria-hidden="true"></span>
-                Establecimientos
+                <span class="bi bi-building-nav-menu" aria-hidden="true"></span> Establecimientos
             </NavLink>
         </div>
 
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="solicitudes">
-                <span class="bi bi-clipboard-check" aria-hidden="true"></span>
-                Solicitudes
+                <span class="bi bi-file-earmark-text-nav-menu" aria-hidden="true"></span> Solicitudes
             </NavLink>
         </div>
 
         <div class="nav-item px-3">
-            <NavLink class="nav-link" href="registroentrega">
-                <span class="bi bi-box-seam" aria-hidden="true"></span>
-                Registros de entrega
+            <NavLink class="nav-link" href="registrosentrega">
+                <span class="bi bi-truck-nav-menu" aria-hidden="true"></span> Registros de entrega
             </NavLink>
         </div>
 
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="categorias">
-                <span class="bi bi-tags" aria-hidden="true"></span>
-                Categorías
+                <span class="bi bi-tags-nav-menu" aria-hidden="true"></span> Categorías
             </NavLink>
         </div>
 
+        <hr class="text-white-50 my-2" />
+
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="login">
-                <span class="bi bi-box-arrow-in-right-nav-menu" aria-hidden="true"></span>
-                Iniciar Sesión
+                <span class="bi bi-box-arrow-in-right-nav-menu" aria-hidden="true"></span> Iniciar Sesión
             </NavLink>
         </div>
 
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="register">
-                <span class="bi bi-person-plus-fill-nav-menu" aria-hidden="true"></span>
-                Registrarse
+                <span class="bi bi-person-plus-nav-menu" aria-hidden="true"></span> Registrarse
             </NavLink>
         </div>
 
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="profile">
-                <span class="bi bi-person-circle-nav-menu" aria-hidden="true"></span>
-                Mi Perfil
+                <span class="bi bi-person-circle-nav-menu" aria-hidden="true"></span> Mi Perfil
             </NavLink>
         </div>
-
     </nav>
 </div>
