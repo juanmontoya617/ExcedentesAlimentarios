@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using PlataformaExcedentesAlimentarios.WEB;
@@ -16,6 +17,10 @@ builder.Services.AddScoped(sp =>
     });
 
 builder.Services.AddScoped<ExcedentesService>();
+builder.Services.AddScoped<EstablecimientosService>();
+builder.Services.AddScoped<CategoriasService>();
 builder.Services.AddScoped<IAccountsService, AccountsService>();
+builder.Services.AddScoped<SolicitudesService>();
+builder.Services.AddScoped<RegistrosEntregaService>();
 
 await builder.Build().RunAsync();

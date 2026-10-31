@@ -1,5 +1,96 @@
-﻿<h3>EstablecimientoForm</h3>
+﻿@using PlataformaExcedentesAlimentarios.Shared.Entities
+
+<EditForm Model="Establecimiento" OnValidSubmit="AlGuardar">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label class="form-label">Nombre</label>
+        <InputText class="form-control"
+                   @bind-Value="Establecimiento.Nombre" />
+        <ValidationMessage For="@(() => Establecimiento.Nombre)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">NIT</label>
+        <InputText class="form-control"
+                   @bind-Value="Establecimiento.Nit" />
+        <ValidationMessage For="@(() => Establecimiento.Nit)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Código de sede</label>
+        <InputText class="form-control"
+                   @bind-Value="Establecimiento.CodigoSede" />
+        <ValidationMessage For="@(() => Establecimiento.CodigoSede)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Dirección</label>
+        <InputText class="form-control"
+                   @bind-Value="Establecimiento.Direccion" />
+        <ValidationMessage For="@(() => Establecimiento.Direccion)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Teléfono</label>
+        <InputText class="form-control"
+                   @bind-Value="Establecimiento.Telefono" />
+        <ValidationMessage For="@(() => Establecimiento.Telefono)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Ciudad</label>
+        <InputText class="form-control"
+                   @bind-Value="Establecimiento.Ciudad" />
+        <ValidationMessage For="@(() => Establecimiento.Ciudad)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">ID del usuario responsable</label>
+        <InputText class="form-control"
+                   @bind-Value="Establecimiento.UserId" />
+        <ValidationMessage For="@(() => Establecimiento.UserId)" />
+        <small class="text-muted">
+            Debes ingresar el ID de un usuario existente.
+        </small>
+    </div>
+
+    <button type="submit" class="btn btn-primary" disabled="@Guardando">
+        @(Guardando ? "Guardando..." : TextoBoton)
+    </button>
+
+    <button type="button"
+            class="btn btn-secondary ms-2"
+            @onclick="AlCancelar"
+            disabled="@Guardando">
+        Cancelar
+    </button>
+</EditForm>
 
 @code {
+    [Parameter, EditorRequired]
+    public Establecimiento Establecimiento { get; set; } = new();
 
+    [Parameter]
+    public EventCallback OnGuardar { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancelar { get; set; }
+
+    [Parameter]
+    public string TextoBoton { get; set; } = "Guardar";
+
+    [Parameter]
+    public bool Guardando { get; set; }
+
+    private Task AlGuardar()
+    {
+        return OnGuardar.InvokeAsync();
+    }
+
+    private Task AlCancelar()
+    {
+        return OnCancelar.InvokeAsync();
+    }
 }

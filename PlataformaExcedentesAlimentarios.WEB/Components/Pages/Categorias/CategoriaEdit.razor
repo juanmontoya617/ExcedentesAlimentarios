@@ -1,5 +1,99 @@
-﻿<h3>CategoriaEdit</h3>
+﻿
+@page "/categorias/edit/{id:int}"
+
+@inject CategoriasService CategoriasService
+@inject NavigationManager Navigation
+
+<PageTitle>Editar categoría</PageTitle>
+
+<div class="container mt-4">
+
+    <h2>Editar categoría</h2>
+    <p class="text-muted">Modifica la información de la categoría seleccionada.</p>
+
+    @if (Cargando)
+    {
+        <div class="alert alert-info">
+            Cargando categoría...
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(Error))
+    {
+        <div class="alert alert-danger">
+            @Error
+        </div>
+    }
+    else if (Categoria != null)
+    {
+        <CategoriaForm Categoria="@Categoria"
+                       TextoBoton="Guardar cambios"
+                       OnGuardar="@ActualizarCategoria"
+                       OnCancelar="@Cancelar" />
+    }
+
+</div>
 
 @code {
+
+    [Parameter]
+    public int id { get; set; }
+
+    private CategoriaAlimento? Categoria;
+    private bool Cargando = true;
+    private string? Error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Categoria = await CategoriasService.GetByIdAsync(id);
+
+            if (Categoria == null)
+            {
+                Error = "No se encontró la categoría solicitada.";
+            }
+        }
+        catch (Exception)
+        {
+            Error = "No fue posible cargar la categoría desde la API.";
+        }
+        finally
+        {
+            Cargando = false;
+        }
+    }
+
+    private async Task ActualizarCategoria()
+    {
+        Error = null;
+
+        if (Categoria == null)
+        {
+            return;
+        }
+
+        try
+        {
+            using var respuesta = await CategoriasService.PutAsync(id, Categoria);
+
+            if (respuesta.IsSuccessStatusCode)
+            {
+                Navigation.NavigateTo("/categorias");
+            }
+            else
+            {
+                Error = "No fue posible actualizar la categoría. Verifica los datos ingresados.";
+            }
+        }
+        catch (Exception)
+        {
+            Error = "Ocurrió un error al comunicarse con la API.";
+        }
+    }
+
+    private void Cancelar()
+    {
+        Navigation.NavigateTo("/categorias");
+    }
 
 }

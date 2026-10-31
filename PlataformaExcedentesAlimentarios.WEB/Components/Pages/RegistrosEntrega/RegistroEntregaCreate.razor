@@ -1,5 +1,84 @@
-﻿<h3>RegistroEntregaCreate</h3>
+﻿@page "/registrosentrega/create"
+
+@using PlataformaExcedentesAlimentarios.Shared.Entities
+@using PlataformaExcedentesAlimentarios.WEB.Services
+
+@inject RegistrosEntregaService RegistrosEntregaService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Registrar entrega</PageTitle>
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-7">
+            <div class="mb-4">
+                <h3>Registrar entrega</h3>
+                <p class="text-muted">
+                    Registra la entrega correspondiente a una solicitud aprobada.
+                </p>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Error))
+            {
+                <div class="alert alert-danger" role="alert">
+                    @Error
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(Exito))
+            {
+                <div class="alert alert-success" role="alert">
+                    @Exito
+                </div>
+            }
+
+            <RegistroEntregaForm Modelo="@NuevoRegistro"
+                                 OnGuardar="@GuardarRegistro"
+                                 OnCancelar="@Cancelar"
+                                 EsEdicion="false"
+                                 Enviando="@Guardando" />
+        </div>
+    </div>
+</div>
 
 @code {
+    private RegistroEntrega NuevoRegistro = new();
+    private bool Guardando;
+    private string? Error;
+    private string? Exito;
 
+    private async Task GuardarRegistro(RegistroEntrega registro)
+    {
+        Guardando = true;
+        Error = null;
+        Exito = null;
+
+        try
+        {
+            await RegistrosEntregaService.CrearAsync(registro);
+
+            Exito = "El registro de entrega se creó correctamente.";
+
+            await Task.Delay(1000);
+
+            NavigationManager.NavigateTo("/registrosentrega");
+        }
+        catch (HttpRequestException)
+        {
+            Error = "No fue posible guardar la entrega. Verifica que la API esté ejecutándose y que la solicitud esté aprobada.";
+        }
+        catch (Exception)
+        {
+            Error = "Ocurrió un error al registrar la entrega.";
+        }
+        finally
+        {
+            Guardando = false;
+        }
+    }
+
+    private void Cancelar()
+    {
+        NavigationManager.NavigateTo("/registrosentrega");
+    }
 }

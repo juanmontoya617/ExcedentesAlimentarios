@@ -1,5 +1,6 @@
-﻿using System.Net.Http.Headers;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json.Serialization;
 using Microsoft.JSInterop;
 using PlataformaExcedentesAlimentarios.Shared.DTOs;
 using PlataformaExcedentesAlimentarios.Shared.Entities;
@@ -9,69 +10,79 @@ namespace PlataformaExcedentesAlimentarios.WEB.Services
     public class AccountsService : IAccountsService
     {
         private readonly HttpClient _http;
-        private readonly IJSRuntime _js;
-        private const string TokenKey = "token";
+        private readonly IJSRuntime _jsRuntime;
+        private const string TokenKey = "authToken";
 
-        public AccountsService(HttpClient http, IJSRuntime js)
+        public AccountsService(HttpClient http, IJSRuntime jsRuntime)
         {
             _http = http;
-            _js = js;
+            _jsRuntime = jsRuntime;
         }
 
         public async Task<bool> LoginAsync(LoginDTO loginDTO)
         {
-            var response = await _http.PostAsJsonAsync("api/Accounts/Login", loginDTO);
+            try
+            {
+                var response = await _http.PostAsJsonAsync("api/Accounts/Login", loginDTO);
 
-            if (!response.IsSuccessStatusCode)
+                if (!response.IsSuccessStatusCode)
+                {
+                    return false;
+                }
+
+                var resultado = await response.Content.ReadFromJsonAsync<TokenResponse>();
+
+                if (resultado == null || string.IsNullOrWhiteSpace(resultado.Token))
+                {
+                    return false;
+                }
+
+                await GuardarTokenAsync(resultado.Token);
+                return true;
+            }
+            catch (HttpRequestException)
             {
                 return false;
             }
-
-            var tokenDto = await response.Content.ReadFromJsonAsync<TokenDTO>();
-            if (tokenDto == null || string.IsNullOrWhiteSpace(tokenDto.Token))
+            catch (System.Text.Json.JsonException)
             {
                 return false;
             }
-
-            // Guarda el token en el navegador
-            await _js.InvokeVoidAsync("localStorage.setItem", TokenKey, tokenDto.Token);
-
-            // Asigna el token al HttpClient para las siguientes peticiones
-            _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenDto.Token);
-
-            return true;
         }
 
         public async Task<bool> RegisterAsync(UserDTO userDTO)
         {
-            var response = await _http.PostAsJsonAsync("api/Accounts/CreateUser", userDTO);
+            try
+            {
+                var response = await _http.PostAsJsonAsync("api/Accounts/CreateUser", userDTO);
 
-            if (!response.IsSuccessStatusCode)
+                if (!response.IsSuccessStatusCode)
+                {
+                    return false;
+                }
+
+                var resultado = await response.Content.ReadFromJsonAsync<TokenResponse>();
+
+                if (resultado != null && !string.IsNullOrWhiteSpace(resultado.Token))
+                {
+                    await GuardarTokenAsync(resultado.Token);
+                }
+
+                return true;
+            }
+            catch (HttpRequestException)
             {
                 return false;
             }
-
-            var tokenDto = await response.Content.ReadFromJsonAsync<TokenDTO>();
-            if (tokenDto != null && !string.IsNullOrWhiteSpace(tokenDto.Token))
+            catch (System.Text.Json.JsonException)
             {
-                await _js.InvokeVoidAsync("localStorage.setItem", TokenKey, tokenDto.Token);
-                _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenDto.Token);
+                return false;
             }
-
-            return true;
         }
 
         public async Task<User?> GetProfileAsync()
         {
-            // Si el header no está configurado, intenta recuperarlo del LocalStorage
-            if (_http.DefaultRequestHeaders.Authorization == null)
-            {
-                var token = await _js.InvokeAsync<string>("localStorage.getItem", TokenKey);
-                if (!string.IsNullOrWhiteSpace(token))
-                {
-                    _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-                }
-            }
+            await CargarTokenAsync();
 
             try
             {
@@ -85,14 +96,48 @@ namespace PlataformaExcedentesAlimentarios.WEB.Services
 
         public async Task<bool> ChangePasswordAsync(ChangePasswordDTO changePasswordDTO)
         {
+            await CargarTokenAsync();
+
             var response = await _http.PutAsJsonAsync("api/Accounts", changePasswordDTO);
+
             return response.IsSuccessStatusCode;
         }
 
         public async Task LogoutAsync()
         {
-            await _js.InvokeVoidAsync("localStorage.removeItem", TokenKey);
+            await _jsRuntime.InvokeVoidAsync("localStorage.removeItem", TokenKey);
+            ConfigurarToken(null);
+        }
+
+        private async Task GuardarTokenAsync(string token)
+        {
+            await _jsRuntime.InvokeVoidAsync("localStorage.setItem", TokenKey, token);
+            ConfigurarToken(token);
+        }
+
+        private async Task CargarTokenAsync()
+        {
+            var token = await _jsRuntime.InvokeAsync<string?>("localStorage.getItem", TokenKey);
+            ConfigurarToken(token);
+        }
+
+        private void ConfigurarToken(string? token)
+        {
             _http.DefaultRequestHeaders.Authorization = null;
+
+            if (!string.IsNullOrWhiteSpace(token))
+            {
+                _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            }
+        }
+
+        private sealed class TokenResponse
+        {
+            [JsonPropertyName("token")]
+            public string Token { get; set; } = string.Empty;
+
+            [JsonPropertyName("expiration")]
+            public DateTime Expiration { get; set; }
         }
     }
 }

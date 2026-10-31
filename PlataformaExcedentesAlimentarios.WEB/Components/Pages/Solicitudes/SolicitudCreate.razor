@@ -1,5 +1,84 @@
-﻿<h3>SolicitudCreate</h3>
+﻿@page "/solicitudes/create"
+
+@using PlataformaExcedentesAlimentarios.Shared.Entities
+@using PlataformaExcedentesAlimentarios.WEB.Services
+
+@inject SolicitudesService SolicitudesService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Crear solicitud</PageTitle>
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3>Crear solicitud</h3>
+            <p class="text-muted mb-0">
+                Registra una nueva solicitud de excedentes alimentarios.
+            </p>
+        </div>
+
+        <button class="btn btn-outline-secondary"
+                @onclick="Volver">
+            Volver al listado
+        </button>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Error))
+    {
+        <div class="alert alert-danger" role="alert">
+            @Error
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Mensaje))
+    {
+        <div class="alert alert-success" role="alert">
+            @Mensaje
+        </div>
+    }
+
+    <SolicitudForm OnGuardar="CrearAsync"
+                   OnCancelar="Volver"
+                   Enviando="Enviando" />
+
+</div>
 
 @code {
+    private bool Enviando = false;
 
+    private string? Error;
+
+    private string? Mensaje;
+
+    private async Task CrearAsync(Solicitud solicitud)
+    {
+        Error = null;
+        Mensaje = null;
+        Enviando = true;
+
+        try
+        {
+            await SolicitudesService.CrearAsync(solicitud);
+
+            NavigationManager.NavigateTo("/solicitudes");
+        }
+        catch (HttpRequestException)
+        {
+            Error = "No se pudo conectar con la API. Verifica que esté ejecutándose e inténtalo nuevamente.";
+        }
+        catch (Exception)
+        {
+            Error = "Ocurrió un error inesperado al crear la solicitud.";
+        }
+        finally
+        {
+            Enviando = false;
+        }
+    }
+
+    private void Volver()
+    {
+        NavigationManager.NavigateTo("/solicitudes");
+    }
 }

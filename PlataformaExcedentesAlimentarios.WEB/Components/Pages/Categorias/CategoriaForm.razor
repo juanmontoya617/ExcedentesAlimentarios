@@ -1,5 +1,69 @@
-﻿<h3>CategoriaForm</h3>
+﻿
+<div class="container mt-4">
+
+    <EditForm Model="@Categoria" OnValidSubmit="@Guardar">
+
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label class="form-label">Nombre de categoría</label>
+            <InputText class="form-control"
+                       @bind-Value="Categoria.NombreCategoria"
+                       placeholder="Ej. Frutas y Verduras" />
+
+            <ValidationMessage For="@(() => Categoria.NombreCategoria)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Condición de conservación</label>
+            <InputText class="form-control"
+                       @bind-Value="Categoria.CondicionConservacion"
+                       placeholder="Ej. Refrigeración" />
+
+            <ValidationMessage For="@(() => Categoria.CondicionConservacion)" />
+        </div>
+
+        <div class="d-flex gap-2 mt-4">
+
+            <button type="submit" class="btn btn-success">
+                @TextoBoton
+            </button>
+
+            <button type="button"
+                    class="btn btn-secondary"
+                    @onclick="Cancelar">
+                Cancelar
+            </button>
+
+        </div>
+
+    </EditForm>
+
+</div>
 
 @code {
+
+    [Parameter]
+    public CategoriaAlimento Categoria { get; set; } = new();
+
+    [Parameter]
+    public EventCallback OnGuardar { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancelar { get; set; }
+
+    [Parameter]
+    public string TextoBoton { get; set; } = "Guardar";
+
+    private async Task Guardar()
+    {
+        await OnGuardar.InvokeAsync();
+    }
+
+    private async Task Cancelar()
+    {
+        await OnCancelar.InvokeAsync();
+    }
 
 }
