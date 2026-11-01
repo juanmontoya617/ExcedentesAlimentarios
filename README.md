@@ -63,3 +63,7 @@ Para asegurar la trazabilidad individual y evitar conflictos en la rama principa
    * `feature/solicitudes-entregas`
    * `feature/categorias`
 3. **Integración:** Todo cambio se somete a revisión mediante **Pull Request** antes de integrarse a `main`.
+
+
+##  Enlace al video explicativo
+https://youtu.be/S_Sp9t9ZPKc
