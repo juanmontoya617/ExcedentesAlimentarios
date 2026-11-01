@@ -40,6 +40,7 @@ public class AccountsController : ControllerBase
 
         var user = new User
         {
+            Id = Guid.NewGuid().ToString(),
             UserName = model.Email,
             Email = model.Email,
             FirstName = model.FirstName,
@@ -83,7 +84,6 @@ public class AccountsController : ControllerBase
         }
         catch (FormatException)
         {
-            // El hash en base de datos estaba mal codificado. Lo regeneramos formalmente:
             var passwordHasher = new PasswordHasher<User>();
             user.PasswordHash = passwordHasher.HashPassword(user, model.Password);
             user.SecurityStamp = Guid.NewGuid().ToString();
@@ -126,8 +126,8 @@ public class AccountsController : ControllerBase
             new(ClaimTypes.NameIdentifier, user.Id),
             new(ClaimTypes.Name, user.Email!),
             new(ClaimTypes.Email, user.Email!),
-            new("FirstName", user.FirstName ?? "Juan"),
-            new("LastName", user.LastName ?? "Cataño")
+            new("FirstName", user.FirstName ?? "Usuario"),
+            new("LastName", user.LastName ?? "")
         };
 
         var roles = await _userManager.GetRolesAsync(user);

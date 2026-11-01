@@ -1,4 +1,5 @@
-﻿using System.Net.Http.Json;
+﻿
+using System.Net.Http.Json;
 using PlataformaExcedentesAlimentarios.Shared.Entities;
 using PlataformaExcedentesAlimentarios.Shared.Enums;
 
@@ -7,10 +8,14 @@ namespace PlataformaExcedentesAlimentarios.WEB.Services;
 public class SolicitudesService
 {
     private readonly HttpClient _http;
+    private readonly AccountsService _accountsService;
 
-    public SolicitudesService(HttpClient http)
+    public SolicitudesService(
+        HttpClient http,
+        AccountsService accountsService)
     {
         _http = http;
+        _accountsService = accountsService;
     }
 
     public async Task<List<SolicitudDto>> ObtenerTodosAsync()
@@ -23,6 +28,7 @@ public class SolicitudesService
         try
         {
             var entidades = await _http.GetFromJsonAsync<List<Solicitud>>("api/Solicitudes");
+
             if (entidades != null && entidades.Count > 0)
             {
                 return entidades.Select(s => new SolicitudDto
@@ -49,7 +55,9 @@ public class SolicitudesService
         try
         {
             var s = await _http.GetFromJsonAsync<Solicitud>($"api/Solicitudes/{id}");
-            if (s == null) return null;
+
+            if (s == null)
+                return null;
 
             return new SolicitudDto
             {
@@ -80,15 +88,52 @@ public class SolicitudesService
         return response.IsSuccessStatusCode;
     }
 
+    // Actualizar el estado de una solicitud
     public async Task<bool> ActualizarEstadoAsync(int id, EstadoSolicitud nuevoEstado)
     {
-        return await ActualizarEstadoAsync(id, nuevoEstado.ToString());
+        var solicitudActual = await ObtenerPorIdAsync(id);
+
+        if (solicitudActual is null)
+        {
+            throw new InvalidOperationException(
+                $"No se encontró la solicitud con identificador {id}.");
+        }
+
+        // Recuperar el JWT antes de llamar al endpoint protegido.
+        await _accountsService.PrepararAutorizacionAsync();
+
+        var response = await _http.PutAsJsonAsync(
+            $"api/Solicitudes/{id}",
+            new
+            {
+                solicitudActual.IdSolicitud,
+                solicitudActual.CodigoSolicitud,
+                solicitudActual.FechaSolicitud,
+                solicitudActual.Justificacion,
+                EstadoSolicitud = nuevoEstado,
+                solicitudActual.UserId
+            });
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var detalle = await response.Content.ReadAsStringAsync();
+
+            throw new HttpRequestException(
+                $"Error {(int)response.StatusCode} ({response.ReasonPhrase}). Detalle: {detalle}");
+        }
+
+        return true;
     }
 
     public async Task<bool> ActualizarEstadoAsync(int id, string nuevoEstado)
     {
-        var response = await _http.PutAsJsonAsync($"api/Solicitudes/{id}/estado", new { Estado = nuevoEstado });
-        return response.IsSuccessStatusCode;
+        if (!Enum.TryParse<EstadoSolicitud>(nuevoEstado, true, out var estado))
+        {
+            throw new ArgumentException(
+                $"El estado '{nuevoEstado}' no es válido.");
+        }
+
+        return await ActualizarEstadoAsync(id, estado);
     }
 
     public async Task<bool> EliminarAsync(int id)
