@@ -1,4 +1,5 @@
-﻿@page "/solicitudes/edit/{Id}"
+﻿
+@page "/solicitudes/edit/{Id}"
 @using PlataformaExcedentesAlimentarios.Shared.Enums
 @using PlataformaExcedentesAlimentarios.WEB.Services
 @inject SolicitudesService SolicitudesService
@@ -247,10 +248,16 @@
 
         try
         {
-            await SolicitudesService.ActualizarEstadoAsync(
+            var actualizado = await SolicitudesService.ActualizarEstadoAsync(
                 IdSolicitud,
                 EstadoSeleccionado
             );
+
+            if (!actualizado)
+            {
+                Error = "La API no pudo actualizar el estado de la solicitud.";
+                return;
+            }
 
             NavigationManager.NavigateTo("/solicitudes");
         }
@@ -294,5 +301,4 @@
     {
         NavigationManager.NavigateTo("/solicitudes");
     }
-
 }

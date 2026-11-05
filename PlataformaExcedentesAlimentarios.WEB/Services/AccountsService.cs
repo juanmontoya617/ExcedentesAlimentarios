@@ -1,3 +1,4 @@
+
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
@@ -109,6 +110,12 @@ namespace PlataformaExcedentesAlimentarios.WEB.Services
             ConfigurarToken(null);
         }
 
+        // Recupera el token antes de realizar operaciones protegidas.
+        public async Task PrepararAutorizacionAsync()
+        {
+            await CargarTokenAsync();
+        }
+
         private async Task GuardarTokenAsync(string token)
         {
             await _jsRuntime.InvokeVoidAsync("localStorage.setItem", TokenKey, token);
@@ -127,7 +134,8 @@ namespace PlataformaExcedentesAlimentarios.WEB.Services
 
             if (!string.IsNullOrWhiteSpace(token))
             {
-                _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                _http.DefaultRequestHeaders.Authorization =
+                    new AuthenticationHeaderValue("Bearer", token);
             }
         }
 
