@@ -1,4 +1,3 @@
-
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -6,11 +5,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using PlataformaExcedentesAlimentarios.API.Data;
+using PlataformaExcedentesAlimentarios.API.Helpers;
 using PlataformaExcedentesAlimentarios.Shared.Entities;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// CORS: permitir solicitudes desde Blazor WebAssembly
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("WebAssemblyPolicy", policy =>
@@ -21,10 +20,9 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Controladores
 builder.Services.AddControllers();
-
-// Swagger con soporte para Bearer Token
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IAzureBlobHelper, AzureBlobHelper>();
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSwaggerGen(c =>
@@ -56,12 +54,10 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// DbContext
 builder.Services.AddDbContext<DataContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Identity
 builder.Services.AddIdentity<User, IdentityRole<string>>(options =>
 {
     options.Password.RequireDigit = false;
@@ -69,18 +65,15 @@ builder.Services.AddIdentity<User, IdentityRole<string>>(options =>
     options.Password.RequireLowercase = false;
     options.Password.RequireNonAlphanumeric = false;
     options.Password.RequireUppercase = false;
+    options.User.RequireUniqueEmail = true;
 })
 .AddEntityFrameworkStores<DataContext>()
 .AddDefaultTokenProviders();
 
-// JWT Authentication
 builder.Services.AddAuthentication(options =>
 {
-    options.DefaultAuthenticateScheme =
-        JwtBearerDefaults.AuthenticationScheme;
-
-    options.DefaultChallengeScheme =
-        JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
 })
 .AddJwtBearer(options =>
 {
@@ -96,37 +89,37 @@ builder.Services.AddAuthentication(options =>
 
         IssuerSigningKey = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(
-                builder.Configuration["Jwt:Key"]!))
+                builder.Configuration["Jwt:Key"]!)),
+        ClockSkew = TimeSpan.Zero
     };
 });
 
-// SeedDb
 builder.Services.AddTransient<SeedDb>();
 
 var app = builder.Build();
 
-// Ejecutar el Seeder al iniciar la aplicación
 using (var scope = app.Services.CreateScope())
 {
-    var seeder = scope.ServiceProvider.GetRequiredService<SeedDb>();
+    var services = scope.ServiceProvider;
+    var context = services.GetRequiredService<DataContext>();
+
+    context.Database.Migrate();
+
+    var seeder = services.GetRequiredService<SeedDb>();
     await seeder.SeedAsync();
 }
 
-// Configurar el pipeline HTTP
-if (app.Environment.IsDevelopment())
+app.UseSwagger();
+app.UseSwaggerUI(c =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "PlataformaExcedentesAlimentarios.API v1");
+});
 
 app.UseHttpsRedirection();
-
-// CORS debe ejecutarse antes de autenticación y autorización
+app.UseStaticFiles();
 app.UseCors("WebAssemblyPolicy");
-
 app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();

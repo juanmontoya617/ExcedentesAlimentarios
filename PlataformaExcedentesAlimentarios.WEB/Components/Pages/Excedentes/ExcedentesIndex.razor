@@ -14,7 +14,7 @@
 
 @if (!string.IsNullOrWhiteSpace(mensaje))
 {
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
+    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
         @mensaje
         <button type="button" class="btn-close" @onclick="() => mensaje = null"></button>
     </div>
@@ -22,7 +22,7 @@
 
 @if (!string.IsNullOrWhiteSpace(error))
 {
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
         @error
         <button type="button" class="btn-close" @onclick="() => error = null"></button>
     </div>
@@ -71,10 +71,10 @@ else
                             <span class="badge bg-success">@excedente.Estado</span>
                         </td>
                         <td class="text-center">
-                            <a href="/excedentes/edit/@excedente.IdExcedente" class="btn btn-warning btn-sm me-1">
+                            <a href="/excedentes/edit/@excedente.IdExcedente" class="btn btn-warning btn-sm me-1 text-white">
                                 Editar
                             </a>
-                            <button class="btn btn-danger btn-sm" @onclick="() => EliminarAsync(excedente.IdExcedente)">
+                            <button class="btn btn-danger btn-sm" @onclick="() => AbrirModalEliminar(excedente)">
                                 Eliminar
                             </button>
                         </td>
@@ -85,11 +85,42 @@ else
     </div>
 }
 
+@* Modal Bootstrap de Confirmación *@
+@if (mostrarModalEliminar && excedenteAEliminar is not null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content shadow border-0">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">Confirmar Eliminación</h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="CerrarModalEliminar"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <p class="mb-1 text-secondary">¿Estás seguro de que deseas eliminar este lote de excedente?</p>
+                    <h5 class="fw-bold text-dark mt-2">@excedenteAEliminar.Titulo</h5>
+                    <small class="text-muted">Cantidad: @excedenteAEliminar.CantidadPublicada @excedenteAEliminar.UnidadMedida</small>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" @onclick="CerrarModalEliminar">
+                        Cancelar
+                    </button>
+                    <button type="button" class="btn btn-danger" @onclick="ConfirmarEliminacionAsync">
+                        Eliminar definitivamente
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
     private List<ExcedentesService.ExcedenteDto> excedentes = new();
     private bool cargando = true;
     private string? mensaje;
     private string? error;
+
+    private bool mostrarModalEliminar = false;
+    private ExcedentesService.ExcedenteDto? excedenteAEliminar;
 
     protected override async Task OnInitializedAsync()
     {
@@ -115,8 +146,28 @@ else
         }
     }
 
-    private async Task EliminarAsync(int id)
+    private void AbrirModalEliminar(ExcedentesService.ExcedenteDto exc)
     {
+        excedenteAEliminar = exc;
+        mostrarModalEliminar = true;
+    }
+
+    private void CerrarModalEliminar()
+    {
+        mostrarModalEliminar = false;
+        excedenteAEliminar = null;
+    }
+
+    private async Task ConfirmarEliminacionAsync()
+    {
+        if (excedenteAEliminar is null)
+        {
+            return;
+        }
+
+        int id = excedenteAEliminar.IdExcedente;
+        CerrarModalEliminar();
+
         error = null;
         mensaje = null;
 

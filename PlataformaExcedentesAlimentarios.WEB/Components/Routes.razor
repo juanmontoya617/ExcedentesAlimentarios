@@ -1,19 +1,11 @@
-﻿@using Microsoft.AspNetCore.Components.Routing
-@using PlataformaExcedentesAlimentarios.WEB.Components.Layout
-@using PlataformaExcedentesAlimentarios.WEB.Components.Pages
-
-<Router AppAssembly="@typeof(Program).Assembly">
+﻿<Router AppAssembly="@typeof(Program).Assembly">
     <Found Context="routeData">
-        <RouteView RouteData="@routeData"
-                   DefaultLayout="@typeof(MainLayout)" />
+        <RouteView RouteData="@routeData" DefaultLayout="@typeof(Layout.MainLayout)" />
         <FocusOnNavigate RouteData="@routeData" Selector="h1" />
     </Found>
-
     <NotFound>
-        <PageTitle>Página no encontrada</PageTitle>
-        <LayoutView Layout="@typeof(MainLayout)">
-            <h1>Página no encontrada</h1>
-            <p>La página solicitada no existe.</p>
+        <LayoutView Layout="@typeof(Layout.MainLayout)">
+            <p role="alert">Lo sentimos, no hay nada en esta dirección.</p>
         </LayoutView>
     </NotFound>
 </Router>

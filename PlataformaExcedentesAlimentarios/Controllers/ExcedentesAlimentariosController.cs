@@ -153,20 +153,24 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
 
             return NoContent();
         }
-        
-        [HttpDelete("{id}")]
+
+        [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteExcedente(int id)
         {
-            var excedente = await _context.ExcedentesAlimentarios
-                .FirstOrDefaultAsync(e => e.IdExcedente == id);
-
+            var excedente = await _context.ExcedentesAlimentarios.FindAsync(id);
             if (excedente == null)
             {
                 return NotFound("No se encontró el excedente.");
             }
 
-            _context.ExcedentesAlimentarios.Remove(excedente);
+            // Verificar si alguna solicitud depende de este excedente
+            var tieneSolicitudes = await _context.DetallesSolicitud.AnyAsync(d => d.IdExcedente == id);
+            if (tieneSolicitudes)
+            {
+                return BadRequest("No es posible eliminar el excedente porque ya hace parte de una solicitud.");
+            }
 
+            _context.ExcedentesAlimentarios.Remove(excedente);
             await _context.SaveChangesAsync();
 
             return NoContent();

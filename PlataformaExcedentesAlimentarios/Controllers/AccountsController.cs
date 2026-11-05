@@ -6,27 +6,35 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using PlataformaExcedentesAlimentarios.API.DTOs;
+using PlataformaExcedentesAlimentarios.API.Data;
+using PlataformaExcedentesAlimentarios.API.Helpers;
+using PlataformaExcedentesAlimentarios.Shared.DTOs;
 using PlataformaExcedentesAlimentarios.Shared.Entities;
 
 namespace PlataformaExcedentesAlimentarios.API.Controllers;
 
-[ApiController]
 [Route("api/[controller]")]
+[ApiController]
 public class AccountsController : ControllerBase
 {
     private readonly UserManager<User> _userManager;
     private readonly SignInManager<User> _signInManager;
     private readonly IConfiguration _configuration;
+    private readonly IAzureBlobHelper _azureBlobHelper;
+    private readonly DataContext _context;
 
     public AccountsController(
         UserManager<User> userManager,
         SignInManager<User> signInManager,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IAzureBlobHelper azureBlobHelper,
+        DataContext context)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _configuration = configuration;
+        _azureBlobHelper = azureBlobHelper;
+        _context = context;
     }
 
     [HttpPost("CreateUser")]
@@ -38,13 +46,21 @@ public class AccountsController : ControllerBase
             return BadRequest(ModelState);
         }
 
+        string? photoUrl = model.PhotoUrl;
+
+        if (!string.IsNullOrEmpty(model.PhotoUrl) && !model.PhotoUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+        {
+            photoUrl = await _azureBlobHelper.UploadBlobAsync(model.PhotoUrl, "users");
+        }
+
         var user = new User
         {
+            Id = Guid.NewGuid().ToString(),
             UserName = model.Email,
             Email = model.Email,
             FirstName = model.FirstName,
             LastName = model.LastName,
-            PhotoUrl = model.PhotoUrl,
+            PhotoUrl = photoUrl,
             EmailConfirmed = true
         };
 
@@ -71,46 +87,34 @@ public class AccountsController : ControllerBase
         var user = await _userManager.FindByEmailAsync(model.Email);
         if (user == null)
         {
-            return BadRequest("Email o contraseña incorrectos.");
+            return BadRequest("El correo o la contraseña no son válidos.");
         }
 
-        bool passValida = false;
-
-        try
+        var result = await _signInManager.CheckPasswordSignInAsync(user, model.Password, false);
+        if (!result.Succeeded)
         {
-            var result = await _signInManager.CheckPasswordSignInAsync(user, model.Password, lockoutOnFailure: false);
-            passValida = result.Succeeded;
-        }
-        catch (FormatException)
-        {
-            // El hash en base de datos estaba mal codificado. Lo regeneramos formalmente:
-            var passwordHasher = new PasswordHasher<User>();
-            user.PasswordHash = passwordHasher.HashPassword(user, model.Password);
-            user.SecurityStamp = Guid.NewGuid().ToString();
-            await _userManager.UpdateAsync(user);
-
-            passValida = true;
+            return BadRequest("El correo o la contraseña no son válidos.");
         }
 
-        if (passValida)
-        {
-            return Ok(await BuildTokenAsync(user));
-        }
-
-        return BadRequest("Email o contraseña incorrectos.");
+        return Ok(await BuildTokenAsync(user));
     }
 
-    [HttpGet("my-profile")]
     [Authorize]
+    [HttpGet("my-profile")]
     public async Task<ActionResult<User>> GetMyProfile()
     {
-        var email = User.Identity?.Name;
+        var email = User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Email)?.Value
+            ?? User.Claims.FirstOrDefault(c => c.Type == ClaimTypes.NameIdentifier)?.Value;
+
         if (string.IsNullOrEmpty(email))
         {
             return Unauthorized();
         }
 
-        var user = await _userManager.FindByEmailAsync(email);
+        var user = await _context.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Email == email);
+
         if (user == null)
         {
             return NotFound("Usuario no encontrado.");
@@ -123,11 +127,10 @@ public class AccountsController : ControllerBase
     {
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, user.Id),
-            new(ClaimTypes.Name, user.Email!),
-            new(ClaimTypes.Email, user.Email!),
-            new("FirstName", user.FirstName ?? "Juan"),
-            new("LastName", user.LastName ?? "Cataño")
+            new Claim(ClaimTypes.NameIdentifier, user.Id),
+            new Claim(ClaimTypes.Email, user.Email!),
+            new Claim(ClaimTypes.GivenName, user.FirstName),
+            new Claim(ClaimTypes.Surname, user.LastName)
         };
 
         var roles = await _userManager.GetRolesAsync(user);
@@ -138,7 +141,7 @@ public class AccountsController : ControllerBase
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var expiration = DateTime.UtcNow.AddDays(30);
+        var expiration = DateTime.UtcNow.AddDays(15);
 
         var token = new JwtSecurityToken(
             issuer: _configuration["Jwt:Issuer"],

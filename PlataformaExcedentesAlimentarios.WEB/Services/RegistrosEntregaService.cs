@@ -70,6 +70,7 @@ public class RegistrosEntregaService
     {
         var respuesta = await _http.PostAsJsonAsync("api/RegistrosEntrega", new
         {
+            FechaEntrega = registro.FechaEntrega == default ? DateTime.UtcNow : registro.FechaEntrega,
             registro.ReceptorNombre,
             registro.ReceptorDocumento,
             registro.CodigoVerificacion,
@@ -85,11 +86,18 @@ public class RegistrosEntregaService
         var respuesta = await _http.PutAsJsonAsync($"api/RegistrosEntrega/{id}", new
         {
             IdRegistroEntrega = id,
+            FechaEntrega = registro.FechaEntrega == default ? DateTime.UtcNow : registro.FechaEntrega,
             registro.ReceptorNombre,
             registro.ReceptorDocumento,
             registro.Observaciones
         });
 
+        respuesta.EnsureSuccessStatusCode();
+    }
+
+    public async Task EliminarAsync(int id)
+    {
+        var respuesta = await _http.DeleteAsync($"api/RegistrosEntrega/{id}");
         respuesta.EnsureSuccessStatusCode();
     }
 

@@ -43,8 +43,14 @@ public class RegistrosEntregaController : ControllerBase
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<ActionResult<RegistroEntrega>> Post([FromBody] RegistroEntrega registro)
     {
+        if (registro.FechaEntrega == default)
+        {
+            registro.FechaEntrega = DateTime.UtcNow;
+        }
+
         if (!ModelState.IsValid)
         {
             return BadRequest(ModelState);
@@ -57,6 +63,7 @@ public class RegistrosEntregaController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [AllowAnonymous]
     public async Task<IActionResult> Put(int id, [FromBody] RegistroEntrega registro)
     {
         if (id != registro.IdRegistroEntrega)
@@ -88,6 +95,7 @@ public class RegistrosEntregaController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [AllowAnonymous]
     public async Task<IActionResult> Delete(int id)
     {
         var registro = await _context.RegistrosEntrega.FindAsync(id);

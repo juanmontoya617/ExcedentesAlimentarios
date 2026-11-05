@@ -15,15 +15,17 @@
 
 @if (!string.IsNullOrWhiteSpace(mensaje))
 {
-    <div class="alert alert-success">
+    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
         @mensaje
+        <button type="button" class="btn-close" @onclick="() => mensaje = null"></button>
     </div>
 }
 
 @if (!string.IsNullOrWhiteSpace(error))
 {
-    <div class="alert alert-danger">
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
         @error
+        <button type="button" class="btn-close" @onclick="() => error = null"></button>
     </div>
 }
 
@@ -70,12 +72,12 @@ else
                         <td>@establecimiento.Ciudad</td>
                         <td>
                             <a href="@($"/establecimientos/edit/{establecimiento.IdEstablecimiento}")"
-                               class="btn btn-warning btn-sm mb-1">
+                               class="btn btn-warning btn-sm mb-1 text-white">
                                 Editar
                             </a>
 
                             <button class="btn btn-danger btn-sm mb-1"
-                                    @onclick="() => EliminarAsync(establecimiento.IdEstablecimiento)">
+                                    @onclick="() => AbrirModalEliminar(establecimiento)">
                                 Eliminar
                             </button>
                         </td>
@@ -86,11 +88,42 @@ else
     </div>
 }
 
+@* Modal de confirmación de eliminación con Bootstrap *@
+@if (mostrarModalEliminar && establecimientoAEliminar is not null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content shadow border-0">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">Confirmar Eliminación</h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="CerrarModalEliminar"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <p class="mb-1 text-secondary">¿Estás seguro de que deseas eliminar este establecimiento?</p>
+                    <h5 class="fw-bold text-dark mt-2">@establecimientoAEliminar.Nombre</h5>
+                    <small class="text-muted">NIT: @establecimientoAEliminar.Nit | Ciudad: @establecimientoAEliminar.Ciudad</small>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" @onclick="CerrarModalEliminar">
+                        Cancelar
+                    </button>
+                    <button type="button" class="btn btn-danger" @onclick="ConfirmarEliminacionAsync">
+                        Eliminar definitivamente
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
     private List<Establecimiento> establecimientos = new();
     private bool cargando = true;
     private string? mensaje;
     private string? error;
+
+    private bool mostrarModalEliminar = false;
+    private Establecimiento? establecimientoAEliminar;
 
     protected override async Task OnInitializedAsync()
     {
@@ -116,8 +149,28 @@ else
         }
     }
 
-    private async Task EliminarAsync(int id)
+    private void AbrirModalEliminar(Establecimiento est)
     {
+        establecimientoAEliminar = est;
+        mostrarModalEliminar = true;
+    }
+
+    private void CerrarModalEliminar()
+    {
+        mostrarModalEliminar = false;
+        establecimientoAEliminar = null;
+    }
+
+    private async Task ConfirmarEliminacionAsync()
+    {
+        if (establecimientoAEliminar is null)
+        {
+            return;
+        }
+
+        int id = establecimientoAEliminar.IdEstablecimiento;
+        CerrarModalEliminar();
+
         error = null;
         mensaje = null;
 
@@ -125,12 +178,11 @@ else
         {
             await Servicio.EliminarAsync(id);
             mensaje = "Establecimiento eliminado correctamente.";
-
             await CargarDatosAsync();
         }
         catch (Exception)
         {
-            error = "No se pudo eliminar el establecimiento.";
+            error = "No se pudo eliminar el establecimiento. Verifica que no tenga excedentes u otros datos asociados.";
         }
     }
 }

@@ -51,8 +51,7 @@
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label">Foto de Perfil (URL opcional)</label>
-                            <InputText @bind-Value="userDTO.PhotoUrl" class="form-control" placeholder="https://..." />
+                            <InputImg Label="Foto de Perfil" ImageSelected="ImageSelectedHandler" ImageURL="@userDTO.PhotoUrl" />
                             <ValidationMessage For="@(() => userDTO.PhotoUrl)" class="text-danger small" />
                         </div>
 
@@ -97,6 +96,11 @@
     private string errorMessage = string.Empty;
     private bool isLoading = false;
     private bool isSuccess = false;
+
+    private void ImageSelectedHandler(string imageBase64)
+    {
+        userDTO.PhotoUrl = imageBase64;
+    }
 
     private async Task HandleRegister()
     {
