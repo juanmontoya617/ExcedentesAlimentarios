@@ -17,8 +17,9 @@
 
     @if (!string.IsNullOrEmpty(error))
     {
-        <div class="alert alert-danger" role="alert">
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
             @error
+            <button type="button" class="btn-close" @onclick="() => error = string.Empty"></button>
         </div>
     }
 
@@ -56,8 +57,8 @@
                                     <td>@s.Justificacion</td>
                                     <td><span class="@ObtenerClaseBadge(s.EstadoSolicitud)">@s.EstadoSolicitud</span></td>
                                     <td class="text-center">
-                                        <a href="/solicitudes/edit/@s.IdSolicitud" class="btn btn-warning btn-sm me-1">Editar</a>
-                                        <button class="btn btn-danger btn-sm" @onclick="() => Eliminar(s.IdSolicitud)">Eliminar</button>
+                                        <a href="/solicitudes/edit/@s.IdSolicitud" class="btn btn-warning btn-sm me-1 text-white">Editar</a>
+                                        <button class="btn btn-danger btn-sm" @onclick="() => AbrirModalEliminar(s)">Eliminar</button>
                                     </td>
                                 </tr>
                             }
@@ -69,10 +70,37 @@
     }
 </div>
 
+@* Modal Bootstrap de Confirmación *@
+@if (mostrarModalEliminar && solicitudAEliminar is not null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content shadow border-0">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">Confirmar Eliminación</h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="CerrarModalEliminar"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <p class="mb-1 text-secondary">¿Estás seguro de que deseas eliminar esta solicitud?</p>
+                    <h5 class="fw-bold text-dark mt-2">Código: @solicitudAEliminar.CodigoSolicitud</h5>
+                    <small class="text-muted">Justificación: @solicitudAEliminar.Justificacion</small>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" @onclick="CerrarModalEliminar">Cancelar</button>
+                    <button type="button" class="btn btn-danger" @onclick="ConfirmarEliminacionAsync">Eliminar definitivamente</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
     private List<SolicitudesService.SolicitudDto> solicitudes = new();
     private bool cargando = true;
     private string error = string.Empty;
+
+    private bool mostrarModalEliminar = false;
+    private SolicitudesService.SolicitudDto? solicitudAEliminar;
 
     protected override async Task OnInitializedAsync()
     {
@@ -97,8 +125,28 @@
         }
     }
 
-    private async Task Eliminar(int id)
+    private void AbrirModalEliminar(SolicitudesService.SolicitudDto s)
     {
+        solicitudAEliminar = s;
+        mostrarModalEliminar = true;
+    }
+
+    private void CerrarModalEliminar()
+    {
+        mostrarModalEliminar = false;
+        solicitudAEliminar = null;
+    }
+
+    private async Task ConfirmarEliminacionAsync()
+    {
+        if (solicitudAEliminar is null)
+        {
+            return;
+        }
+
+        int id = solicitudAEliminar.IdSolicitud;
+        CerrarModalEliminar();
+
         var ok = await Servicio.EliminarAsync(id);
         if (ok)
         {
@@ -106,7 +154,7 @@
         }
         else
         {
-            error = "No fue posible eliminar la solicitud seleccionada.";
+            error = "No fue posible eliminar la solicitud seleccionada. Verifica que no tenga entregas asociadas.";
         }
     }
 

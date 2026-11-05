@@ -1,12 +1,23 @@
 ﻿@inherits LayoutComponentBase
 
-<div class="container-fluid">
-    <div class="row">
-        <aside class="col-md-3 col-lg-2 bg-light min-vh-100 p-3">
-            <NavMenu />
-        </aside>
+<div class="d-flex" style="min-height: 100vh;">
+    <div class="bg-success text-white shadow-sm" style="width: 260px; flex-shrink: 0;">
+        <NavMenu />
+    </div>
 
-        <main class="col-md-9 col-lg-10 p-4">
+    <div class="flex-grow-1 d-flex flex-column bg-light">
+        <header class="navbar navbar-white bg-white border-bottom px-4 py-2 shadow-sm d-flex justify-content-between align-items-center">
+            <span class="fs-5 fw-bold text-success">
+                <i class="bi bi-recycle me-2"></i>Excedentes Alimentarios
+            </span>
+            <div>
+                <a href="profile" class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-person-circle me-1"></i>Perfil
+                </a>
+            </div>
+        </header>
+
+        <main class="container-fluid p-4">
             @Body
         </main>
     </div>

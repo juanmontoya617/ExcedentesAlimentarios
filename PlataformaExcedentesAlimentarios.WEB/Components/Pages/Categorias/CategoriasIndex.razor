@@ -2,7 +2,6 @@
 
 @inject CategoriasService CategoriasService
 @inject NavigationManager Navigation
-@inject IJSRuntime JS
 
 <PageTitle>Categorías</PageTitle>
 
@@ -73,7 +72,7 @@
                                 </button>
 
                                 <button class="btn btn-danger btn-sm"
-                                        @onclick="() => EliminarCategoria(categoria.IdCategoriaAlimento)">
+                                        @onclick="() => AbrirModalEliminar(categoria)">
                                     Eliminar
                                 </button>
 
@@ -86,8 +85,34 @@
 
         </div>
     }
-
 </div>
+
+@if (MostrarModalEliminar && CategoriaAEliminar is not null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content shadow border-0">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">Confirmar Eliminación</h5>
+                    <button type="button" class="btn-close btn-close-white" @onclick="CerrarModalEliminar"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <p class="mb-1 text-secondary">¿Estás seguro de que deseas eliminar esta categoría?</p>
+                    <h5 class="fw-bold text-dark mt-2">@CategoriaAEliminar.NombreCategoria</h5>
+                    <small class="text-muted">Condición: @CategoriaAEliminar.CondicionConservacion</small>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" @onclick="CerrarModalEliminar">
+                        Cancelar
+                    </button>
+                    <button type="button" class="btn btn-danger" @onclick="ConfirmarEliminacion">
+                        Eliminar definitivamente
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
 
 @code {
     private List<CategoriaAlimento> Categorias = new();
@@ -96,13 +121,15 @@
 
     private string? Error;
 
-    // Cargar categorías al iniciar la página
+    private bool MostrarModalEliminar = false;
+
+    private CategoriaAlimento? CategoriaAEliminar;
+
     protected override async Task OnInitializedAsync()
     {
         await CargarCategorias();
     }
 
-    // Consultar categorías mediante el servicio HTTP
     private async Task CargarCategorias()
     {
         Cargando = true;
@@ -122,30 +149,37 @@
         }
     }
 
-    // Navegar a la página de creación
     private void CrearCategoria()
     {
         Navigation.NavigateTo("/categorias/create");
     }
 
-    // Navegar a la página de edición
     private void EditarCategoria(int id)
     {
         Navigation.NavigateTo($"/categorias/edit/{id}");
     }
 
-    // Eliminar una categoría
-    private async Task EliminarCategoria(int id)
+    private void AbrirModalEliminar(CategoriaAlimento categoria)
     {
-        bool confirmar = await JS.InvokeAsync<bool>(
-            "confirm",
-            "¿Estás seguro de eliminar esta categoría?"
-        );
+        CategoriaAEliminar = categoria;
+        MostrarModalEliminar = true;
+    }
 
-        if (!confirmar)
+    private void CerrarModalEliminar()
+    {
+        MostrarModalEliminar = false;
+        CategoriaAEliminar = null;
+    }
+
+    private async Task ConfirmarEliminacion()
+    {
+        if (CategoriaAEliminar is null)
         {
             return;
         }
+
+        int id = CategoriaAEliminar.IdCategoriaAlimento;
+        CerrarModalEliminar();
 
         try
         {

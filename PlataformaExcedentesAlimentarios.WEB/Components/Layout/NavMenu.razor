@@ -1,67 +1,73 @@
-﻿<div class="top-row ps-3 navbar navbar-dark bg-success text-white">
-    <div class="container-fluid">
-        <a class="navbar-brand text-white fw-bold" href="">Excedentes Alimentarios</a>
-    </div>
+﻿<div class="p-3 border-bottom border-success-subtle">
+    <a class="navbar-brand text-white fw-bold d-flex align-items-center gap-2" href="">
+        <i class="bi bi-basket2-fill fs-4"></i>
+        <span>EcoAlimentos</span>
+    </a>
 </div>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+<div class="nav flex-column p-3 gap-1">
+    <div class="nav-item">
+        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="" Match="NavLinkMatch.All">
+            <i class="bi bi-house-door-fill"></i>
+            <span>Inicio</span>
+        </NavLink>
+    </div>
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Inicio
-            </NavLink>
-        </div>
+    <div class="nav-item">
+        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="excedentes">
+            <i class="bi bi-box-seam-fill"></i>
+            <span>Excedentes</span>
+        </NavLink>
+    </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="excedentes">
-                <span class="bi bi-box-seam-nav-menu" aria-hidden="true"></span> Excedentes alimentarios
-            </NavLink>
-        </div>
+    <div class="nav-item">
+        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="establecimientos">
+            <i class="bi bi-shop"></i>
+            <span>Establecimientos</span>
+        </NavLink>
+    </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="establecimientos">
-                <span class="bi bi-building-nav-menu" aria-hidden="true"></span> Establecimientos
-            </NavLink>
-        </div>
+    <div class="nav-item">
+        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="solicitudes">
+            <i class="bi bi-card-checklist"></i>
+            <span>Solicitudes</span>
+        </NavLink>
+    </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="solicitudes">
-                <span class="bi bi-file-earmark-text-nav-menu" aria-hidden="true"></span> Solicitudes
-            </NavLink>
-        </div>
+    <div class="nav-item">
+        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="registrosentrega">
+            <i class="bi bi-truck"></i>
+            <span>Entregas</span>
+        </NavLink>
+    </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="registrosentrega">
-                <span class="bi bi-truck-nav-menu" aria-hidden="true"></span> Registros de entrega
-            </NavLink>
-        </div>
+    <div class="nav-item">
+        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="categorias">
+            <i class="bi bi-tags-fill"></i>
+            <span>Categorías</span>
+        </NavLink>
+    </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="categorias">
-                <span class="bi bi-tags-nav-menu" aria-hidden="true"></span> Categorías
-            </NavLink>
-        </div>
+    <hr class="text-white-50 my-3" />
 
-        <hr class="text-white-50 my-2" />
+    <div class="nav-item">
+        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="login">
+            <i class="bi bi-box-arrow-in-right"></i>
+            <span>Iniciar Sesión</span>
+        </NavLink>
+    </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="login">
-                <span class="bi bi-box-arrow-in-right-nav-menu" aria-hidden="true"></span> Iniciar Sesión
-            </NavLink>
-        </div>
+    <div class="nav-item">
+        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="register">
+            <i class="bi bi-person-plus-fill"></i>
+            <span>Registrarse</span>
+        </NavLink>
+    </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="register">
-                <span class="bi bi-person-plus-nav-menu" aria-hidden="true"></span> Registrarse
-            </NavLink>
-        </div>
-
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="profile">
-                <span class="bi bi-person-circle-nav-menu" aria-hidden="true"></span> Mi Perfil
-            </NavLink>
-        </div>
-    </nav>
+    <div class="nav-item">
+        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="profile">
+            <i class="bi bi-person-circle"></i>
+            <span>Mi Perfil</span>
+        </NavLink>
+    </div>
 </div>

@@ -1,0 +1,42 @@
+﻿@using Microsoft.AspNetCore.Components.Forms
+
+<div>
+    <label class="form-label">@Label</label>
+    <div>
+        <InputFile OnChange="OnChangeHandler" accept=".jpg,.jpeg,.png" class="form-control" />
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(imageBase64))
+{
+    <div class="mt-2">
+        <img src="data:image/jpeg;base64,@imageBase64" style="width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 2px solid #ddd;" />
+    </div>
+}
+else if (!string.IsNullOrEmpty(ImageURL))
+{
+    <div class="mt-2">
+        <img src="@ImageURL" style="width: 120px; height: 120px; border-radius: 50%; object-fit: cover; border: 2px solid #ddd;" />
+    </div>
+}
+
+@code {
+    [Parameter] public string? Label { get; set; } = "Foto";
+    [Parameter] public string? ImageURL { get; set; }
+    [Parameter] public EventCallback<string> ImageSelected { get; set; }
+
+    private string? imageBase64;
+
+    private async Task OnChangeHandler(InputFileChangeEventArgs e)
+    {
+        IBrowserFile file = e.File;
+        if (file != null)
+        {
+            byte[] buffer = new byte[file.Size];
+            await file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024).ReadAsync(buffer);
+            imageBase64 = Convert.ToBase64String(buffer);
+            ImageURL = null;
+            await ImageSelected.InvokeAsync(imageBase64);
+        }
+    }
+}
