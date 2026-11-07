@@ -1,7 +1,174 @@
 ﻿@page "/"
 
-<PageTitle>Home</PageTitle>
+@inject ExcedentesService ExcedentesService
+@inject EstablecimientosService EstablecimientosService
+@inject SolicitudesService SolicitudesService
+@inject RegistrosEntregaService RegistrosEntregaService
 
-<h1>Hello, world!</h1>
+<PageTitle>Inicio - EcoAlimentos</PageTitle>
 
-Welcome to your new app.
+<div class="dashboard-container">
+
+    <section class="dashboard-banner">
+        <div class="banner-content">
+            <span class="banner-label">PLATAFORMA ECOALIMENTOS</span>
+            <h1>Bienvenido a EcoAlimentos</h1>
+            <p>
+                Gestión y redistribución de excedentes alimentarios.
+                Aprovechamos los alimentos y contribuimos a reducir el desperdicio.
+            </p>
+        </div>
+        <div class="banner-icon">🌱</div>
+    </section>
+
+    <section class="dashboard-heading">
+        <div>
+            <h2>Resumen general</h2>
+            <p>Indicadores principales de la plataforma.</p>
+        </div>
+    </section>
+
+    @if (cargando)
+    {
+        <div class="loading-message">
+            Cargando información del dashboard...
+        </div>
+    }
+    else
+    {
+        <section class="kpi-grid">
+
+            <article class="kpi-card">
+                <div class="kpi-icon green">📦</div>
+                <div>
+                    <span class="kpi-title">Excedentes disponibles</span>
+                    <strong class="kpi-value">@excedentesDisponibles</strong>
+                    <span class="kpi-description">Alimentos disponibles para solicitar</span>
+                </div>
+            </article>
+
+            <article class="kpi-card">
+                <div class="kpi-icon blue">🏢</div>
+                <div>
+                    <span class="kpi-title">Establecimientos registrados</span>
+                    <strong class="kpi-value">@establecimientosRegistrados</strong>
+                    <span class="kpi-description">Establecimientos en la plataforma</span>
+                </div>
+            </article>
+
+            <article class="kpi-card">
+                <div class="kpi-icon orange">📋</div>
+                <div>
+                    <span class="kpi-title">Solicitudes aprobadas</span>
+                    <strong class="kpi-value">@solicitudesAprobadas</strong>
+                    <span class="kpi-description">Solicitudes con aprobación</span>
+                </div>
+            </article>
+
+            <article class="kpi-card">
+                <div class="kpi-icon purple">🚚</div>
+                <div>
+                    <span class="kpi-title">Entregas realizadas</span>
+                    <strong class="kpi-value">@entregasRealizadas</strong>
+                    <span class="kpi-description">Entregas registradas</span>
+                </div>
+            </article>
+
+        </section>
+    }
+
+    <section class="quick-access-section">
+        <div class="dashboard-heading">
+            <div>
+                <h2>Accesos rápidos</h2>
+                <p>Accede directamente a los módulos de la plataforma.</p>
+            </div>
+        </div>
+
+        <div class="quick-access-grid">
+
+            <a href="/excedentes" class="quick-access-card">
+                <span class="quick-icon">📦</span>
+                <span>
+                    <strong>Excedentes</strong>
+                    <small>Consultar alimentos disponibles</small>
+                </span>
+                <span class="quick-arrow">→</span>
+            </a>
+
+            <a href="/solicitudes" class="quick-access-card">
+                <span class="quick-icon">📋</span>
+                <span>
+                    <strong>Solicitudes</strong>
+                    <small>Consultar y gestionar solicitudes</small>
+                </span>
+                <span class="quick-arrow">→</span>
+            </a>
+
+            <a href="/establecimientos" class="quick-access-card">
+                <span class="quick-icon">🏢</span>
+                <span>
+                    <strong>Establecimientos</strong>
+                    <small>Consultar establecimientos</small>
+                </span>
+                <span class="quick-arrow">→</span>
+            </a>
+
+            <a href="/registrosentrega" class="quick-access-card">
+                <span class="quick-icon">🚚</span>
+                <span>
+                    <strong>Registros de entrega</strong>
+                    <small>Consultar entregas realizadas</small>
+                </span>
+                <span class="quick-arrow">→</span>
+            </a>
+
+        </div>
+    </section>
+
+</div>
+
+@code {
+    private int excedentesDisponibles;
+    private int establecimientosRegistrados;
+    private int solicitudesAprobadas;
+    private int entregasRealizadas;
+
+    private bool cargando = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var excedentes = await ExcedentesService.ObtenerTodosAsync();
+
+            excedentesDisponibles = excedentes.Count(e =>
+                e.Estado == "Disponible" &&
+                e.CantidadDisponible > 0);
+
+            var establecimientos =
+                await EstablecimientosService.ObtenerTodosAsync();
+
+            establecimientosRegistrados = establecimientos.Count;
+
+            var solicitudes = await SolicitudesService.ObtenerTodasAsync();
+
+            solicitudesAprobadas = solicitudes.Count(s =>
+                s.EstadoSolicitud == "Aprobada");
+
+            var entregas = await RegistrosEntregaService.ObtenerTodosAsync();
+
+            entregasRealizadas = entregas.Count;
+        }
+        catch (Exception)
+        {
+            // Los servicios que manejan excepciones internamente
+            // pueden devolver listas vacías.
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+}
+
