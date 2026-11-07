@@ -1,4 +1,5 @@
-﻿<div class="p-3 border-bottom border-success-subtle">
+﻿
+<div class="p-3 border-bottom border-success-subtle">
     <a class="navbar-brand text-white fw-bold d-flex align-items-center gap-2" href="">
         <i class="bi bi-basket2-fill fs-4"></i>
         <span>EcoAlimentos</span>
@@ -6,68 +7,105 @@
 </div>
 
 <div class="nav flex-column p-3 gap-1">
+
     <div class="nav-item">
-        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="" Match="NavLinkMatch.All">
+        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2"
+                 href="" Match="NavLinkMatch.All">
             <i class="bi bi-house-door-fill"></i>
             <span>Inicio</span>
         </NavLink>
     </div>
 
-    <div class="nav-item">
-        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="excedentes">
-            <i class="bi bi-box-seam-fill"></i>
-            <span>Excedentes</span>
-        </NavLink>
-    </div>
+    <AuthorizeView Roles="Admin,Donante,Beneficiario">
+        <Authorized>
+            <div class="nav-item">
+                <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2"
+                         href="excedentes">
+                    <i class="bi bi-box-seam-fill"></i>
+                    <span>Excedentes</span>
+                </NavLink>
+            </div>
+        </Authorized>
+    </AuthorizeView>
 
-    <div class="nav-item">
-        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="establecimientos">
-            <i class="bi bi-shop"></i>
-            <span>Establecimientos</span>
-        </NavLink>
-    </div>
+    <AuthorizeView Roles="Admin,Donante">
+        <Authorized>
+            <div class="nav-item">
+                <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2"
+                         href="establecimientos">
+                    <i class="bi bi-shop"></i>
+                    <span>Establecimientos</span>
+                </NavLink>
+            </div>
+        </Authorized>
+    </AuthorizeView>
 
-    <div class="nav-item">
-        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="solicitudes">
-            <i class="bi bi-card-checklist"></i>
-            <span>Solicitudes</span>
-        </NavLink>
-    </div>
+    <AuthorizeView Roles="Admin,Donante,Beneficiario">
+        <Authorized>
+            <div class="nav-item">
+                <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2"
+                         href="solicitudes">
+                    <i class="bi bi-card-checklist"></i>
+                    <span>Solicitudes</span>
+                </NavLink>
+            </div>
+        </Authorized>
+    </AuthorizeView>
 
-    <div class="nav-item">
-        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="registrosentrega">
-            <i class="bi bi-truck"></i>
-            <span>Entregas</span>
-        </NavLink>
-    </div>
+    <AuthorizeView Roles="Admin,Donante">
+        <Authorized>
+            <div class="nav-item">
+                <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2"
+                         href="registrosentrega">
+                    <i class="bi bi-truck"></i>
+                    <span>Entregas</span>
+                </NavLink>
+            </div>
+        </Authorized>
+    </AuthorizeView>
 
-    <div class="nav-item">
-        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="categorias">
-            <i class="bi bi-tags-fill"></i>
-            <span>Categorías</span>
-        </NavLink>
-    </div>
+    <AuthorizeView Roles="Admin">
+        <Authorized>
+            <div class="nav-item">
+                <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2"
+                         href="categorias">
+                    <i class="bi bi-tags-fill"></i>
+                    <span>Categorías</span>
+                </NavLink>
+            </div>
+        </Authorized>
+    </AuthorizeView>
 
     <hr class="text-white-50 my-3" />
 
-    <div class="nav-item">
-        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="login">
-            <i class="bi bi-box-arrow-in-right"></i>
-            <span>Iniciar Sesión</span>
-        </NavLink>
-    </div>
+    <AuthorizeView>
+        <NotAuthorized>
+            <div class="nav-item">
+                <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2"
+                         href="login">
+                    <i class="bi bi-box-arrow-in-right"></i>
+                    <span>Iniciar Sesión</span>
+                </NavLink>
+            </div>
 
-    <div class="nav-item">
-        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="register">
-            <i class="bi bi-person-plus-fill"></i>
-            <span>Registrarse</span>
-        </NavLink>
-    </div>
+            <div class="nav-item">
+                <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2"
+                         href="register">
+                    <i class="bi bi-person-plus-fill"></i>
+                    <span>Registrarse</span>
+                </NavLink>
+            </div>
+        </NotAuthorized>
 
-    <div class="nav-item">
-        <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2" href="profile">
-            <i class="bi bi-person-circle"></i>
-            <span>Mi Perfil</span>
-        </NavLink>
-    </div>
+        <Authorized>
+            <div class="nav-item">
+                <NavLink class="nav-link text-white d-flex align-items-center gap-2 rounded px-3 py-2"
+                         href="profile">
+                    <i class="bi bi-person-circle"></i>
+                    <span>Mi Perfil</span>
+                </NavLink>
+            </div>
+        </Authorized>
+    </AuthorizeView>
+
 </div>

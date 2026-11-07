@@ -2,6 +2,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.JSInterop;
 using PlataformaExcedentesAlimentarios.Shared.DTOs;
 using PlataformaExcedentesAlimentarios.Shared.Entities;
@@ -12,12 +13,19 @@ namespace PlataformaExcedentesAlimentarios.WEB.Services
     {
         private readonly HttpClient _http;
         private readonly IJSRuntime _jsRuntime;
+        private readonly CustomAuthenticationStateProvider _authenticationStateProvider;
+
         private const string TokenKey = "authToken";
 
-        public AccountsService(HttpClient http, IJSRuntime jsRuntime)
+        public AccountsService(
+            HttpClient http,
+            IJSRuntime jsRuntime,
+            AuthenticationStateProvider authenticationStateProvider)
         {
             _http = http;
             _jsRuntime = jsRuntime;
+            _authenticationStateProvider =
+                (CustomAuthenticationStateProvider)authenticationStateProvider;
         }
 
         public async Task<bool> LoginAsync(LoginDTO loginDTO)
@@ -108,6 +116,7 @@ namespace PlataformaExcedentesAlimentarios.WEB.Services
         {
             await _jsRuntime.InvokeVoidAsync("localStorage.removeItem", TokenKey);
             ConfigurarToken(null);
+            _authenticationStateProvider.NotificarCierreSesion();
         }
 
         // Recupera el token antes de realizar operaciones protegidas.
@@ -120,6 +129,7 @@ namespace PlataformaExcedentesAlimentarios.WEB.Services
         {
             await _jsRuntime.InvokeVoidAsync("localStorage.setItem", TokenKey, token);
             ConfigurarToken(token);
+            _authenticationStateProvider.NotificarAutenticacion(token);
         }
 
         private async Task CargarTokenAsync()

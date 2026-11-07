@@ -10,20 +10,37 @@ using PlataformaExcedentesAlimentarios.Shared.Entities;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ==========================================
+// CONFIGURACIÓN CORS
+// ==========================================
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("WebAssemblyPolicy", policy =>
     {
-        policy.WithOrigins("https://localhost:7237")
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+        policy.WithOrigins(
+                "http://localhost:5108",
+                "https://localhost:7237"
+            )
+            .AllowAnyHeader()
+            .AllowAnyMethod();
     });
 });
 
+// ==========================================
+// SERVICIOS
+// ==========================================
+
 builder.Services.AddControllers();
 builder.Services.AddHttpContextAccessor();
+
 builder.Services.AddScoped<IAzureBlobHelper, AzureBlobHelper>();
+
 builder.Services.AddEndpointsApiExplorer();
+
+// ==========================================
+// CONFIGURACIÓN SWAGGER
+// ==========================================
 
 builder.Services.AddSwaggerGen(c =>
 {
@@ -54,9 +71,17 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
+// ==========================================
+// CONFIGURACIÓN BASE DE DATOS
+// ==========================================
+
 builder.Services.AddDbContext<DataContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// ==========================================
+// CONFIGURACIÓN IDENTITY
+// ==========================================
 
 builder.Services.AddIdentity<User, IdentityRole<string>>(options =>
 {
@@ -69,6 +94,10 @@ builder.Services.AddIdentity<User, IdentityRole<string>>(options =>
 })
 .AddEntityFrameworkStores<DataContext>()
 .AddDefaultTokenProviders();
+
+// ==========================================
+// CONFIGURACIÓN AUTENTICACIÓN JWT
+// ==========================================
 
 builder.Services.AddAuthentication(options =>
 {
@@ -90,36 +119,67 @@ builder.Services.AddAuthentication(options =>
         IssuerSigningKey = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(
                 builder.Configuration["Jwt:Key"]!)),
+
         ClockSkew = TimeSpan.Zero
     };
 });
 
+// ==========================================
+// SEED DATABASE
+// ==========================================
+
 builder.Services.AddTransient<SeedDb>();
 
+// ==========================================
+// CONSTRUCCIÓN DE LA APLICACIÓN
+// ==========================================
+
 var app = builder.Build();
+
+// ==========================================
+// MIGRACIONES Y DATOS INICIALES
+// ==========================================
 
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
+
     var context = services.GetRequiredService<DataContext>();
 
     context.Database.Migrate();
 
     var seeder = services.GetRequiredService<SeedDb>();
+
     await seeder.SeedAsync();
 }
 
+// ==========================================
+// MIDDLEWARES
+// ==========================================
+
 app.UseSwagger();
+
 app.UseSwaggerUI(c =>
 {
-    c.SwaggerEndpoint("/swagger/v1/swagger.json", "PlataformaExcedentesAlimentarios.API v1");
+    c.SwaggerEndpoint(
+        "/swagger/v1/swagger.json",
+        "PlataformaExcedentesAlimentarios.API v1");
 });
 
 app.UseHttpsRedirection();
+
 app.UseStaticFiles();
+
 app.UseCors("WebAssemblyPolicy");
+
 app.UseAuthentication();
+
 app.UseAuthorization();
+
 app.MapControllers();
+
+// ==========================================
+// EJECUCIÓN
+// ==========================================
 
 app.Run();
