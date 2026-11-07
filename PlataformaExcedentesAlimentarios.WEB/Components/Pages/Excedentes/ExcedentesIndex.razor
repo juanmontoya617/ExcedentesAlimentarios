@@ -2,117 +2,366 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using PlataformaExcedentesAlimentarios.WEB.Services
 @inject ExcedentesService Servicio
-@inject NavigationManager NavigationManager
+<PageTitle>Catálogo de Excedentes Alimentarios</PageTitle>
 
-<PageTitle>Gestión de Excedentes</PageTitle>
+<div class="container-fluid py-3">
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h3 class="mb-0 text-success">Gestión de Excedentes Alimentarios</h3>
+    @* ENCABEZADO *@
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <h2 class="fw-bold text-success mb-1">
+                <i class="bi bi-basket2-fill me-2"></i>
+                Catálogo de Excedentes
+            </h2>
+            <p class="text-muted mb-0">
+                Consulta y administra los alimentos disponibles para su redistribución.
+            </p>
+        </div>
 
-    <AuthorizeView Roles="Admin,Donante">
-        <Authorized>
-            <a href="/excedentes/create" class="btn btn-success">
-                <span class="bi bi-plus-circle me-1"></span>
-                Nuevo Excedente
-            </a>
-        </Authorized>
-    </AuthorizeView>
-</div>
-
-@if (!string.IsNullOrWhiteSpace(mensaje))
-{
-    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
-        @mensaje
-        <button type="button" class="btn-close" @onclick="() => mensaje = null"></button>
+        <AuthorizeView Roles="Admin,Donante">
+            <Authorized>
+                <a href="/excedentes/create" class="btn btn-success px-4 shadow-sm">
+                    <i class="bi bi-plus-circle me-2"></i>
+                    Publicar excedente
+                </a>
+            </Authorized>
+        </AuthorizeView>
     </div>
-}
 
-@if (!string.IsNullOrWhiteSpace(error))
-{
-    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
-        @error
-        <button type="button" class="btn-close" @onclick="() => error = null"></button>
+    @* MENSAJES *@
+    @if (!string.IsNullOrWhiteSpace(mensaje))
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            @mensaje
+            <button type="button" class="btn-close"
+                    @onclick="() => mensaje = null"></button>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(error))
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            @error
+            <button type="button" class="btn-close"
+                    @onclick="() => error = null"></button>
+        </div>
+    }
+
+    @* TARJETAS DE RESUMEN *@
+    @if (!cargando)
+    {
+        <div class="row g-3 mb-4">
+
+            <div class="col-12 col-md-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="rounded-circle bg-success bg-opacity-10 p-3 me-3">
+                            <i class="bi bi-box-seam-fill text-success fs-3"></i>
+                        </div>
+                        <div>
+                            <h3 class="fw-bold mb-0">@excedentes.Count</h3>
+                            <small class="text-muted">Excedentes registrados</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="rounded-circle bg-primary bg-opacity-10 p-3 me-3">
+                            <i class="bi bi-boxes text-primary fs-3"></i>
+                        </div>
+                        <div>
+                            <h3 class="fw-bold mb-0">
+                                @excedentes.Count(e => e.CantidadDisponible > 0)
+                            </h3>
+                            <small class="text-muted">Con disponibilidad</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body d-flex align-items-center">
+                        <div class="rounded-circle bg-warning bg-opacity-10 p-3 me-3">
+                            <i class="bi bi-clock-history text-warning fs-3"></i>
+                        </div>
+                        <div>
+                            <h3 class="fw-bold mb-0">
+                                @excedentes.Count(e =>
+                                    e.FechaLimiteConsumo.Date >= DateTime.Today &&
+                                    e.FechaLimiteConsumo.Date <= DateTime.Today.AddDays(3))
+                            </h3>
+                            <small class="text-muted">Próximos a vencer</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    }
+
+    @* BUSCADOR Y FILTROS *@
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+
+                <div class="col-12 col-md-7">
+                    <label class="form-label fw-semibold">
+                        <i class="bi bi-search me-1"></i>
+                        Buscar alimento
+                    </label>
+
+                    <input type="text"
+                           class="form-control"
+                           placeholder="Buscar por nombre o descripción..."
+                           @bind="textoBusqueda"
+                           @bind:event="oninput" />
+                </div>
+
+                <div class="col-12 col-md-3">
+                    <label class="form-label fw-semibold">
+                        <i class="bi bi-funnel me-1"></i>
+                        Categoría
+                    </label>
+
+                    <select class="form-select" @bind="categoriaSeleccionada">
+                        <option value="0">Todas las categorías</option>
+
+                        @foreach (var categoria in categorias)
+                        {
+                            <option value="@categoria.IdCategoriaAlimento">
+                                @categoria.NombreCategoria
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-2">
+                    <button class="btn btn-outline-secondary w-100"
+                            @onclick="LimpiarFiltros">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>
+                        Limpiar
+                    </button>
+                </div>
+
+            </div>
+        </div>
     </div>
-}
 
-@if (cargando)
-{
-    <div class="text-center py-5">
-        <div class="spinner-border text-success" role="status"></div>
-        <p class="mt-2 text-muted">Cargando excedentes alimentarios...</p>
-    </div>
-}
-else if (excedentes.Count == 0)
-{
-    <div class="alert alert-info">
-        No hay excedentes alimentarios registrados actualmente.
-    </div>
-}
-else
-{
-    <div class="table-responsive shadow-sm rounded">
-        <table class="table table-hover table-striped align-middle mb-0">
-            <thead class="table-success">
-                <tr>
-                    <th>ID</th>
-                    <th>Título</th>
-                    <th>Cantidad</th>
-                    <th>Reservada</th>
-                    <th>Entregada</th>
-                    <th>Disponible</th>
-                    <th>Estado</th>
+    @* CARGANDO *@
+    @if (cargando)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border text-success" role="status"></div>
+            <p class="text-muted mt-3">
+                Cargando catálogo de excedentes...
+            </p>
+        </div>
+    }
 
-                    <AuthorizeView Roles="Admin,Donante">
-                        <Authorized>
-                            <th class="text-center">Acciones</th>
-                        </Authorized>
-                    </AuthorizeView>
-                </tr>
-            </thead>
+    @* CATÁLOGO VACÍO *@
+    else if (excedentes.Count == 0)
+    {
+        <div class="text-center py-5">
+            <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
+            <h5 class="mt-3">No hay excedentes registrados</h5>
+            <p class="text-muted">
+                Actualmente no existen alimentos publicados en la plataforma.
+            </p>
+        </div>
+    }
 
-            <tbody>
-                @foreach (var excedente in excedentes)
-                {
-                    <tr>
-                        <td>@excedente.IdExcedente</td>
-                        <td class="fw-semibold">@excedente.Titulo</td>
-                        <td>@excedente.CantidadPublicada @excedente.UnidadMedida</td>
-                        <td>@excedente.CantidadReservada</td>
-                        <td>@excedente.CantidadEntregada</td>
-                        <td>@excedente.CantidadDisponible</td>
+    @* RESULTADOS VACÍOS *@
+    else if (ExcedentesFiltrados.Count == 0)
+    {
+        <div class="alert alert-info text-center py-4">
+            <i class="bi bi-search fs-3 d-block mb-2"></i>
+            No se encontraron excedentes con los filtros seleccionados.
+        </div>
+    }
 
-                        <td>
-                            <span class="badge bg-success">
-                                @excedente.Estado
-                            </span>
-                        </td>
+    @* CUADRÍCULA DE TARJETAS *@
+    else
+    {
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Alimentos publicados</h5>
+            <span class="badge bg-success rounded-pill">
+                @ExcedentesFiltrados.Count resultados
+            </span>
+        </div>
 
+        <div class="row g-4">
+
+            @foreach (var excedente in ExcedentesFiltrados)
+            {
+                var vencimiento = ObtenerEstadoVencimiento(excedente);
+
+                <div class="col-12 col-md-6 col-xl-4">
+
+                    <div class="card h-100 border-0 shadow-sm catalogo-card">
+
+                        @* ENCABEZADO DE TARJETA *@
+                        <div class="card-header bg-white border-0 pt-3 px-3">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+
+                                <span class="badge bg-light text-success border">
+                                    @ObtenerNombreCategoria(excedente.IdCategoriaAlimento)
+                                </span>
+
+                                <span class="badge @ObtenerClaseEstado(excedente.Estado)">
+                                    @excedente.Estado
+                                </span>
+
+                            </div>
+                        </div>
+
+                        @* INFORMACIÓN DEL ALIMENTO *@
+                        <div class="card-body px-3">
+
+                            <h5 class="card-title fw-bold text-dark mb-2">
+                                @excedente.Titulo
+                            </h5>
+
+                            <p class="text-muted small mb-3">
+                                @(string.IsNullOrWhiteSpace(excedente.Descripcion)
+                                    ? "Sin descripción disponible."
+                                    : excedente.Descripcion)
+                            </p>
+
+                            @* CANTIDAD DISPONIBLE *@
+                            <div class="bg-success bg-opacity-10 rounded-3 p-3 mb-3">
+
+                                <div class="d-flex justify-content-between align-items-center">
+
+                                    <div>
+                                        <small class="text-muted d-block">
+                                            Cantidad disponible
+                                        </small>
+
+                                        <h3 class="text-success fw-bold mb-0">
+                                            @excedente.CantidadDisponible
+                                            <small class="fs-6">
+                                                @excedente.UnidadMedida
+                                            </small>
+                                        </h3>
+                                    </div>
+
+                                    <i class="bi bi-basket-fill text-success fs-1"></i>
+
+                                </div>
+
+                            </div>
+
+                            @* DETALLE DE CANTIDADES *@
+                            <div class="row text-center mb-3">
+
+                                <div class="col-4">
+                                    <div class="border-end">
+                                        <h6 class="fw-bold mb-0">
+                                            @excedente.CantidadPublicada
+                                        </h6>
+                                        <small class="text-muted">Publicada</small>
+                                    </div>
+                                </div>
+
+                                <div class="col-4">
+                                    <div class="border-end">
+                                        <h6 class="fw-bold mb-0">
+                                            @excedente.CantidadReservada
+                                        </h6>
+                                        <small class="text-muted">Reservada</small>
+                                    </div>
+                                </div>
+
+                                <div class="col-4">
+                                    <h6 class="fw-bold mb-0">
+                                        @excedente.CantidadEntregada
+                                    </h6>
+                                    <small class="text-muted">Entregada</small>
+                                </div>
+
+                            </div>
+
+                            @* FECHAS *@
+                            <div class="border-top pt-3">
+
+                                <div class="d-flex justify-content-between mb-2">
+                                    <small class="text-muted">
+                                        <i class="bi bi-calendar-plus me-1"></i>
+                                        Publicación
+                                    </small>
+
+                                    <small class="fw-semibold">
+                                        @excedente.FechaPublicacion.ToString("dd/MM/yyyy")
+                                    </small>
+                                </div>
+
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">
+                                        <i class="bi bi-calendar-event me-1"></i>
+                                        Vencimiento
+                                    </small>
+
+                                    <small class="fw-semibold @vencimiento.ClaseTexto">
+                                        @excedente.FechaLimiteConsumo.ToString("dd/MM/yyyy")
+                                    </small>
+                                </div>
+
+                            </div>
+
+                            @* ALERTA DE VENCIMIENTO *@
+                            <div class="alert @vencimiento.ClaseAlerta py-2 mt-3 mb-0 small">
+                                <i class="bi @vencimiento.Icono me-1"></i>
+                                @vencimiento.Mensaje
+                            </div>
+
+                        </div>
+
+                        @* ACCIONES *@
                         <AuthorizeView Roles="Admin,Donante">
                             <Authorized>
-                                <td class="text-center">
-                                    <a href="/excedentes/edit/@excedente.IdExcedente"
-                                       class="btn btn-warning btn-sm me-1 text-white">
-                                        Editar
-                                    </a>
+                                <div class="card-footer bg-white border-0 px-3 pb-3">
 
-                                    <button class="btn btn-danger btn-sm"
-                                            @onclick="() => AbrirModalEliminar(excedente)">
-                                        Eliminar
-                                    </button>
-                                </td>
+                                    <div class="d-flex gap-2">
+
+                                        <a href="/excedentes/edit/@excedente.IdExcedente"
+                                           class="btn btn-outline-warning flex-fill">
+                                            <i class="bi bi-pencil-square me-1"></i>
+                                            Editar
+                                        </a>
+
+                                        <button class="btn btn-outline-danger flex-fill"
+                                                @onclick="() => AbrirModalEliminar(excedente)">
+                                            <i class="bi bi-trash me-1"></i>
+                                            Eliminar
+                                        </button>
+
+                                    </div>
+
+                                </div>
                             </Authorized>
                         </AuthorizeView>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
 
-@* Modal Bootstrap de Confirmación *@
+                    </div>
+
+                </div>
+            }
+
+        </div>
+    }
+
+</div>
+
+@* MODAL DE CONFIRMACIÓN DE ELIMINACIÓN *@
 
 <AuthorizeView Roles="Admin,Donante">
     <Authorized>
+
         @if (mostrarModalEliminar && excedenteAEliminar is not null)
         {
             <div class="modal fade show d-block"
@@ -120,10 +369,14 @@ else
                  style="background-color: rgba(0,0,0,0.5);">
 
                 <div class="modal-dialog modal-dialog-centered">
+
                     <div class="modal-content shadow border-0">
 
                         <div class="modal-header bg-danger text-white">
-                            <h5 class="modal-title">Confirmar Eliminación</h5>
+                            <h5 class="modal-title">
+                                <i class="bi bi-exclamation-triangle me-2"></i>
+                                Confirmar eliminación
+                            </h5>
 
                             <button type="button"
                                     class="btn-close btn-close-white"
@@ -132,21 +385,30 @@ else
                         </div>
 
                         <div class="modal-body py-4">
-                            <p class="mb-1 text-secondary">
-                                ¿Estás seguro de que deseas eliminar este lote de excedente?
+
+                            <p class="text-secondary">
+                                ¿Estás seguro de que deseas eliminar este excedente?
                             </p>
 
-                            <h5 class="fw-bold text-dark mt-2">
+                            <h5 class="fw-bold text-dark">
                                 @excedenteAEliminar.Titulo
                             </h5>
 
                             <small class="text-muted">
-                                Cantidad: @excedenteAEliminar.CantidadPublicada
+                                Cantidad publicada:
+                                @excedenteAEliminar.CantidadPublicada
                                 @excedenteAEliminar.UnidadMedida
                             </small>
+
+                            <div class="alert alert-warning mt-3 mb-0 small">
+                                Los excedentes asociados a solicitudes no pueden
+                                eliminarse para proteger la integridad de los datos.
+                            </div>
+
                         </div>
 
                         <div class="modal-footer bg-light">
+
                             <button type="button"
                                     class="btn btn-secondary"
                                     @onclick="CerrarModalEliminar">
@@ -156,26 +418,53 @@ else
                             <button type="button"
                                     class="btn btn-danger"
                                     @onclick="ConfirmarEliminacionAsync">
+                                <i class="bi bi-trash me-1"></i>
                                 Eliminar definitivamente
                             </button>
+
                         </div>
 
                     </div>
+
                 </div>
             </div>
         }
+
     </Authorized>
 </AuthorizeView>
 
 @code {
+
     private List<ExcedentesService.ExcedenteDto> excedentes = new();
 
+    private List<ExcedentesService.CategoriaDto> categorias = new();
+
     private bool cargando = true;
+
     private string? mensaje;
     private string? error;
 
+    private string textoBusqueda = string.Empty;
+
+    private int categoriaSeleccionada = 0;
+
     private bool mostrarModalEliminar = false;
+
     private ExcedentesService.ExcedenteDto? excedenteAEliminar;
+
+    private List<ExcedentesService.ExcedenteDto> ExcedentesFiltrados =>
+        excedentes
+            .Where(e =>
+                (categoriaSeleccionada == 0 ||
+                 e.IdCategoriaAlimento == categoriaSeleccionada) &&
+                (
+                    string.IsNullOrWhiteSpace(textoBusqueda) ||
+                    e.Titulo.Contains(textoBusqueda, StringComparison.OrdinalIgnoreCase) ||
+                    (e.Descripcion?.Contains(
+                        textoBusqueda,
+                        StringComparison.OrdinalIgnoreCase) ?? false)
+                ))
+            .ToList();
 
     protected override async Task OnInitializedAsync()
     {
@@ -190,15 +479,93 @@ else
         try
         {
             excedentes = await Servicio.ObtenerTodosAsync();
+
+            try
+            {
+                categorias = await Servicio.ObtenerCategoriasAsync();
+            }
+            catch
+            {
+                categorias = new();
+            }
         }
         catch (Exception)
         {
-            error = "No fue posible cargar la información. Verifique que la API esté en ejecución.";
+            error = "No fue posible cargar los excedentes. Verifique que la API esté funcionando.";
         }
         finally
         {
             cargando = false;
         }
+    }
+
+    private string ObtenerNombreCategoria(int idCategoria)
+    {
+        var categoria = categorias.FirstOrDefault(
+            c => c.IdCategoriaAlimento == idCategoria);
+
+        return categoria?.NombreCategoria ?? "Sin categoría";
+    }
+
+    private string ObtenerClaseEstado(string? estado)
+    {
+        return estado?.ToLowerInvariant() switch
+        {
+            "disponible" => "bg-success",
+            "agotado" => "bg-secondary",
+            "reservado" => "bg-warning text-dark",
+            "vencido" => "bg-danger",
+            _ => "bg-info text-dark"
+        };
+    }
+
+    private (string ClaseAlerta, string ClaseTexto, string Icono, string Mensaje)
+        ObtenerEstadoVencimiento(ExcedentesService.ExcedenteDto excedente)
+    {
+        var dias = (excedente.FechaLimiteConsumo.Date - DateTime.Today).Days;
+
+        if (dias < 0)
+        {
+            return (
+                "alert-danger",
+                "text-danger",
+                "bi-exclamation-octagon-fill",
+                "Este alimento se encuentra vencido."
+            );
+        }
+
+        if (dias == 0)
+        {
+            return (
+                "alert-danger",
+                "text-danger",
+                "bi-exclamation-triangle-fill",
+                "Este alimento vence hoy."
+            );
+        }
+
+        if (dias <= 3)
+        {
+            return (
+                "alert-warning",
+                "text-warning",
+                "bi-clock-fill",
+                $"¡Atención! Vence en {dias} día(s)."
+            );
+        }
+
+        return (
+            "alert-success",
+            "text-success",
+            "bi-check-circle-fill",
+            $"Alimento vigente. Vence en {dias} días."
+        );
+    }
+
+    private void LimpiarFiltros()
+    {
+        textoBusqueda = string.Empty;
+        categoriaSeleccionada = 0;
     }
 
     private void AbrirModalEliminar(ExcedentesService.ExcedenteDto exc)
@@ -237,7 +604,7 @@ else
         }
         catch (Exception)
         {
-            error = "No se pudo eliminar el excedente.";
+            error = "No se pudo eliminar el excedente. Es posible que tenga solicitudes asociadas.";
         }
     }
 }

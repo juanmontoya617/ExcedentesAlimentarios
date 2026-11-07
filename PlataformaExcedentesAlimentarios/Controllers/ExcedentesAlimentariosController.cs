@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PlataformaExcedentesAlimentarios.API.Data;
 using PlataformaExcedentesAlimentarios.Shared.Entities;
@@ -16,6 +17,7 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
             _context = context;
         }
 
+        // GET: api/ExcedentesAlimentarios
         [HttpGet]
         public async Task<IActionResult> GetExcedentes()
         {
@@ -25,10 +27,14 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
                 {
                     e.IdExcedente,
                     e.Titulo,
+                    e.Descripcion,
                     e.CantidadPublicada,
                     e.CantidadReservada,
                     e.CantidadEntregada,
                     e.CantidadDisponible,
+                    e.UnidadMedida,
+                    e.FechaPublicacion,
+                    e.FechaLimiteConsumo,
                     Estado = e.EstadoExcedente.ToString(),
                     e.IdEstablecimiento,
                     e.IdCategoriaAlimento
@@ -38,6 +44,7 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
             return Ok(excedentes);
         }
 
+        // GET: api/ExcedentesAlimentarios/5
         [HttpGet("{id}")]
         public async Task<IActionResult> GetExcedente(int id)
         {
@@ -48,10 +55,14 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
                 {
                     e.IdExcedente,
                     e.Titulo,
+                    e.Descripcion,
                     e.CantidadPublicada,
                     e.CantidadReservada,
                     e.CantidadEntregada,
                     e.CantidadDisponible,
+                    e.UnidadMedida,
+                    e.FechaPublicacion,
+                    e.FechaLimiteConsumo,
                     Estado = e.EstadoExcedente.ToString(),
                     e.IdEstablecimiento,
                     e.IdCategoriaAlimento
@@ -66,14 +77,14 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
             return Ok(excedente);
         }
 
+        // POST: api/ExcedentesAlimentarios
         [HttpPost]
         public async Task<IActionResult> PostExcedente(
             ExcedenteAlimentario excedente)
         {
-            var establecimientoExiste =
-                await _context.Establecimientos.AnyAsync(
-                    e => e.IdEstablecimiento ==
-                         excedente.IdEstablecimiento);
+            var establecimientoExiste = await _context.Establecimientos
+                .AnyAsync(e =>
+                    e.IdEstablecimiento == excedente.IdEstablecimiento);
 
             if (!establecimientoExiste)
             {
@@ -81,10 +92,9 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
                     "El establecimiento indicado no existe.");
             }
 
-            var categoriaExiste =
-                await _context.CategoriasAlimento.AnyAsync(
-                    c => c.IdCategoriaAlimento ==
-                         excedente.IdCategoriaAlimento);
+            var categoriaExiste = await _context.CategoriasAlimento
+                .AnyAsync(c =>
+                    c.IdCategoriaAlimento == excedente.IdCategoriaAlimento);
 
             if (!categoriaExiste)
             {
@@ -105,6 +115,7 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
             });
         }
 
+        // PUT: api/ExcedentesAlimentarios/5
         [HttpPut("{id}")]
         public async Task<IActionResult> PutExcedente(
             int id,
@@ -124,10 +135,9 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
                 return NotFound("No se encontró el excedente.");
             }
 
-            var establecimientoExiste =
-                await _context.Establecimientos.AnyAsync(
-                    e => e.IdEstablecimiento ==
-                         excedente.IdEstablecimiento);
+            var establecimientoExiste = await _context.Establecimientos
+                .AnyAsync(e =>
+                    e.IdEstablecimiento == excedente.IdEstablecimiento);
 
             if (!establecimientoExiste)
             {
@@ -135,10 +145,9 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
                     "El establecimiento indicado no existe.");
             }
 
-            var categoriaExiste =
-                await _context.CategoriasAlimento.AnyAsync(
-                    c => c.IdCategoriaAlimento ==
-                         excedente.IdCategoriaAlimento);
+            var categoriaExiste = await _context.CategoriasAlimento
+                .AnyAsync(c =>
+                    c.IdCategoriaAlimento == excedente.IdCategoriaAlimento);
 
             if (!categoriaExiste)
             {
@@ -154,23 +163,29 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
             return NoContent();
         }
 
+        // DELETE: api/ExcedentesAlimentarios/5
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteExcedente(int id)
         {
-            var excedente = await _context.ExcedentesAlimentarios.FindAsync(id);
+            var excedente = await _context.ExcedentesAlimentarios
+                .FindAsync(id);
+
             if (excedente == null)
             {
                 return NotFound("No se encontró el excedente.");
             }
 
-            // Verificar si alguna solicitud depende de este excedente
-            var tieneSolicitudes = await _context.DetallesSolicitud.AnyAsync(d => d.IdExcedente == id);
+            var tieneSolicitudes = await _context.DetallesSolicitud
+                .AnyAsync(d => d.IdExcedente == id);
+
             if (tieneSolicitudes)
             {
-                return BadRequest("No es posible eliminar el excedente porque ya hace parte de una solicitud.");
+                return BadRequest(
+                    "No es posible eliminar el excedente porque ya hace parte de una solicitud.");
             }
 
             _context.ExcedentesAlimentarios.Remove(excedente);
+
             await _context.SaveChangesAsync();
 
             return NoContent();
