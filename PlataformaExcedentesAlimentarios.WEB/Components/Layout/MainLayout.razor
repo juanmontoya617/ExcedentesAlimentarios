@@ -1,24 +1,168 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
+
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using PlataformaExcedentesAlimentarios.WEB.Services
+@using PlataformaExcedentesAlimentarios.Shared.Entities
+
+@inject IAccountsService AccountsService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<style>
+    .profile-header-link {
+        padding: 6px 12px;
+        border-radius: 10px;
+        transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+        .profile-header-link:hover {
+            background-color: #e9f5ee;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+            cursor: pointer;
+        }
+
+        .profile-header-link:focus-visible {
+            outline: 2px solid #198754;
+            outline-offset: 3px;
+        }
+</style>
 
 <div class="d-flex" style="min-height: 100vh;">
-    <div class="bg-success text-white shadow-sm" style="width: 260px; flex-shrink: 0;">
+
+    <div class="bg-success text-white shadow-sm"
+         style="width: 260px; flex-shrink: 0;">
         <NavMenu />
     </div>
 
     <div class="flex-grow-1 d-flex flex-column bg-light">
-        <header class="navbar navbar-white bg-white border-bottom px-4 py-2 shadow-sm d-flex justify-content-between align-items-center">
+
+        <header class="navbar bg-white border-bottom px-4 py-2 shadow-sm d-flex justify-content-between align-items-center">
+
             <span class="fs-5 fw-bold text-success">
-                <i class="bi bi-recycle me-2"></i>Excedentes Alimentarios
+                <i class="bi bi-recycle me-2"></i>
+                Excedentes Alimentarios
             </span>
-            <div>
-                <a href="profile" class="btn btn-outline-success btn-sm">
-                    <i class="bi bi-person-circle me-1"></i>Perfil
-                </a>
-            </div>
+
+            <AuthorizeView>
+                <Authorized Context="auth">
+
+                    <a href="profile"
+                       class="profile-header-link d-flex align-items-center gap-3 text-decoration-none text-dark">
+
+                        @if (CargandoPerfil)
+                        {
+                            <span class="text-muted small">
+                                Cargando perfil...
+                            </span>
+                        }
+                        else
+                        {
+                            @if (!string.IsNullOrWhiteSpace(UsuarioActual?.PhotoUrl))
+                            {
+                                <img src="@UsuarioActual.PhotoUrl"
+                                     alt="Foto de perfil"
+                                     class="rounded-circle"
+                                     style="width: 40px; height: 40px; object-fit: cover;" />
+                            }
+                            else
+                            {
+                                <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center"
+                                     style="width: 40px; height: 40px;">
+                                    <i class="bi bi-person-fill"></i>
+                                </div>
+                            }
+
+                            <div class="d-flex flex-column">
+                                <span class="fw-semibold">
+                                    @(UsuarioActual?.FullName
+                                        ?? auth.User.Identity?.Name
+                                        ?? "Usuario")
+                                </span>
+
+                                <small class="text-muted">
+                                    @RolActual
+                                </small>
+                            </div>
+                        }
+
+                    </a>
+
+                </Authorized>
+
+                <NotAuthorized>
+                    <a href="login" class="btn btn-outline-success btn-sm">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>
+                        Iniciar sesión
+                    </a>
+                </NotAuthorized>
+
+            </AuthorizeView>
+
         </header>
 
         <main class="container-fluid p-4">
             @Body
         </main>
+
     </div>
 </div>
+
+@code {
+    private User? UsuarioActual;
+    private string RolActual = "Usuario";
+    private bool CargandoPerfil;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AuthenticationStateProvider.AuthenticationStateChanged +=
+            OnAuthenticationStateChanged;
+
+        await CargarPerfil();
+    }
+
+    private async Task CargarPerfil()
+    {
+        CargandoPerfil = true;
+
+        try
+        {
+            var estado = await AuthenticationStateProvider
+                .GetAuthenticationStateAsync();
+
+            if (estado.User.Identity?.IsAuthenticated == true)
+            {
+                RolActual = estado.User.FindFirst(ClaimTypes.Role)?.Value
+                            ?? "Usuario";
+
+                UsuarioActual = await AccountsService.GetProfileAsync();
+            }
+            else
+            {
+                UsuarioActual = null;
+                RolActual = "Usuario";
+            }
+        }
+        catch
+        {
+            UsuarioActual = null;
+        }
+        finally
+        {
+            CargandoPerfil = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async void OnAuthenticationStateChanged(
+        Task<AuthenticationState> task)
+    {
+        await CargarPerfil();
+    }
+
+    public void Dispose()
+    {
+        AuthenticationStateProvider.AuthenticationStateChanged -=
+            OnAuthenticationStateChanged;
+    }
+}
