@@ -1,4 +1,5 @@
 ﻿@page "/excedentes"
+@using Microsoft.AspNetCore.Components.Authorization
 @using PlataformaExcedentesAlimentarios.WEB.Services
 @inject ExcedentesService Servicio
 @inject NavigationManager NavigationManager
@@ -7,9 +8,15 @@
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h3 class="mb-0 text-success">Gestión de Excedentes Alimentarios</h3>
-    <a href="/excedentes/create" class="btn btn-success">
-        <span class="bi bi-plus-circle me-1"></span> Nuevo Excedente
-    </a>
+
+    <AuthorizeView Roles="Admin,Donante">
+        <Authorized>
+            <a href="/excedentes/create" class="btn btn-success">
+                <span class="bi bi-plus-circle me-1"></span>
+                Nuevo Excedente
+            </a>
+        </Authorized>
+    </AuthorizeView>
 </div>
 
 @if (!string.IsNullOrWhiteSpace(mensaje))
@@ -54,9 +61,15 @@ else
                     <th>Entregada</th>
                     <th>Disponible</th>
                     <th>Estado</th>
-                    <th class="text-center">Acciones</th>
+
+                    <AuthorizeView Roles="Admin,Donante">
+                        <Authorized>
+                            <th class="text-center">Acciones</th>
+                        </Authorized>
+                    </AuthorizeView>
                 </tr>
             </thead>
+
             <tbody>
                 @foreach (var excedente in excedentes)
                 {
@@ -67,17 +80,28 @@ else
                         <td>@excedente.CantidadReservada</td>
                         <td>@excedente.CantidadEntregada</td>
                         <td>@excedente.CantidadDisponible</td>
+
                         <td>
-                            <span class="badge bg-success">@excedente.Estado</span>
+                            <span class="badge bg-success">
+                                @excedente.Estado
+                            </span>
                         </td>
-                        <td class="text-center">
-                            <a href="/excedentes/edit/@excedente.IdExcedente" class="btn btn-warning btn-sm me-1 text-white">
-                                Editar
-                            </a>
-                            <button class="btn btn-danger btn-sm" @onclick="() => AbrirModalEliminar(excedente)">
-                                Eliminar
-                            </button>
-                        </td>
+
+                        <AuthorizeView Roles="Admin,Donante">
+                            <Authorized>
+                                <td class="text-center">
+                                    <a href="/excedentes/edit/@excedente.IdExcedente"
+                                       class="btn btn-warning btn-sm me-1 text-white">
+                                        Editar
+                                    </a>
+
+                                    <button class="btn btn-danger btn-sm"
+                                            @onclick="() => AbrirModalEliminar(excedente)">
+                                        Eliminar
+                                    </button>
+                                </td>
+                            </Authorized>
+                        </AuthorizeView>
                     </tr>
                 }
             </tbody>
@@ -86,35 +110,66 @@ else
 }
 
 @* Modal Bootstrap de Confirmación *@
-@if (mostrarModalEliminar && excedenteAEliminar is not null)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content shadow border-0">
-                <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title">Confirmar Eliminación</h5>
-                    <button type="button" class="btn-close btn-close-white" @onclick="CerrarModalEliminar"></button>
-                </div>
-                <div class="modal-body py-4">
-                    <p class="mb-1 text-secondary">¿Estás seguro de que deseas eliminar este lote de excedente?</p>
-                    <h5 class="fw-bold text-dark mt-2">@excedenteAEliminar.Titulo</h5>
-                    <small class="text-muted">Cantidad: @excedenteAEliminar.CantidadPublicada @excedenteAEliminar.UnidadMedida</small>
-                </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary" @onclick="CerrarModalEliminar">
-                        Cancelar
-                    </button>
-                    <button type="button" class="btn btn-danger" @onclick="ConfirmarEliminacionAsync">
-                        Eliminar definitivamente
-                    </button>
+
+<AuthorizeView Roles="Admin,Donante">
+    <Authorized>
+        @if (mostrarModalEliminar && excedenteAEliminar is not null)
+        {
+            <div class="modal fade show d-block"
+                 tabindex="-1"
+                 style="background-color: rgba(0,0,0,0.5);">
+
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content shadow border-0">
+
+                        <div class="modal-header bg-danger text-white">
+                            <h5 class="modal-title">Confirmar Eliminación</h5>
+
+                            <button type="button"
+                                    class="btn-close btn-close-white"
+                                    @onclick="CerrarModalEliminar">
+                            </button>
+                        </div>
+
+                        <div class="modal-body py-4">
+                            <p class="mb-1 text-secondary">
+                                ¿Estás seguro de que deseas eliminar este lote de excedente?
+                            </p>
+
+                            <h5 class="fw-bold text-dark mt-2">
+                                @excedenteAEliminar.Titulo
+                            </h5>
+
+                            <small class="text-muted">
+                                Cantidad: @excedenteAEliminar.CantidadPublicada
+                                @excedenteAEliminar.UnidadMedida
+                            </small>
+                        </div>
+
+                        <div class="modal-footer bg-light">
+                            <button type="button"
+                                    class="btn btn-secondary"
+                                    @onclick="CerrarModalEliminar">
+                                Cancelar
+                            </button>
+
+                            <button type="button"
+                                    class="btn btn-danger"
+                                    @onclick="ConfirmarEliminacionAsync">
+                                Eliminar definitivamente
+                            </button>
+                        </div>
+
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
-}
+        }
+    </Authorized>
+</AuthorizeView>
 
 @code {
     private List<ExcedentesService.ExcedenteDto> excedentes = new();
+
     private bool cargando = true;
     private string? mensaje;
     private string? error;
@@ -166,6 +221,7 @@ else
         }
 
         int id = excedenteAEliminar.IdExcedente;
+
         CerrarModalEliminar();
 
         error = null;
@@ -174,7 +230,9 @@ else
         try
         {
             await Servicio.EliminarAsync(id);
+
             mensaje = "Excedente eliminado correctamente.";
+
             await CargarDatosAsync();
         }
         catch (Exception)

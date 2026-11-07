@@ -21,9 +21,26 @@ public class SeedDb
 
     public async Task SeedAsync()
     {
-        await _context.Database.EnsureCreatedAsync();
         await CheckRolesAsync();
-        var adminUser = await CheckUserAsync("admin@yopmail.com", "Juan", "Cataño", "Admin");
+
+        var adminUser = await CheckUserAsync(
+            "admin@yopmail.com",
+            "Juan",
+            "Cataño",
+            "Admin");
+
+        await CheckUserAsync(
+            "donante@yopmail.com",
+            "Usuario",
+            "Donante",
+            "Donante");
+
+	await CheckUserAsync(
+    	    "beneficiario@yopmail.com",
+            "Usuario",
+            "Beneficiario",
+            "Beneficiario");
+
         await CheckCategoriasAsync();
         await CheckEstablecimientosAsync(adminUser);
     }
@@ -31,22 +48,37 @@ public class SeedDb
     private async Task CheckRolesAsync()
     {
         string[] roles = ["Admin", "Donante", "Beneficiario"];
+
         foreach (var role in roles)
         {
             if (!await _roleManager.RoleExistsAsync(role))
             {
-                await _roleManager.CreateAsync(new IdentityRole<string>
+                var result = await _roleManager.CreateAsync(
+                    new IdentityRole<string>
+                    {
+                        Id = Guid.NewGuid().ToString(),
+                        Name = role,
+                        NormalizedName = role.ToUpper()
+                    });
+
+                if (!result.Succeeded)
                 {
-                    Id = Guid.NewGuid().ToString(),
-                    Name = role,
-                    NormalizedName = role.ToUpper()
-                });
+                    throw new InvalidOperationException(
+                        $"No se pudo crear el rol {role}: " +
+                        $"{string.Join(", ", result.Errors.Select(e => e.Description))}");
+                }
             }
         }
     }
-    private async Task<User> CheckUserAsync(string email, string firstName, string lastName, string role)
+
+    private async Task<User> CheckUserAsync(
+        string email,
+        string firstName,
+        string lastName,
+        string role)
     {
         var user = await _userManager.FindByEmailAsync(email);
+
         if (user == null)
         {
             user = new User
@@ -59,8 +91,26 @@ public class SeedDb
                 EmailConfirmed = true
             };
 
-            await _userManager.CreateAsync(user, "123456");
-            await _userManager.AddToRoleAsync(user, role);
+            var result = await _userManager.CreateAsync(user, "123456");
+
+            if (!result.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    $"No se pudo crear el usuario {email}: " +
+                    $"{string.Join(", ", result.Errors.Select(e => e.Description))}");
+            }
+        }
+
+        if (!await _userManager.IsInRoleAsync(user, role))
+        {
+            var roleResult = await _userManager.AddToRoleAsync(user, role);
+
+            if (!roleResult.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    $"No se pudo asignar el rol {role}: " +
+                    $"{string.Join(", ", roleResult.Errors.Select(e => e.Description))}");
+            }
         }
 
         return user;
@@ -71,11 +121,31 @@ public class SeedDb
         if (!_context.CategoriasAlimento.Any())
         {
             _context.CategoriasAlimento.AddRange(
-                new CategoriaAlimento { NombreCategoria = "Frutas y Verduras", CondicionConservacion = "Refrigeración o ambiente fresco" },
-                new CategoriaAlimento { NombreCategoria = "Panadería y Repostería", CondicionConservacion = "Ambiente seco" },
-                new CategoriaAlimento { NombreCategoria = "Lácteos", CondicionConservacion = "Cadena de frío (0-4°C)" },
-                new CategoriaAlimento { NombreCategoria = "Alimentos Preparados", CondicionConservacion = "Consumo inmediato o mantener caliente/refrigerado" },
-                new CategoriaAlimento { NombreCategoria = "No Perecederos", CondicionConservacion = "Lugar seco a temperatura ambiente" }
+                new CategoriaAlimento
+                {
+                    NombreCategoria = "Frutas y Verduras",
+                    CondicionConservacion = "Refrigeración o ambiente fresco"
+                },
+                new CategoriaAlimento
+                {
+                    NombreCategoria = "Panadería y Repostería",
+                    CondicionConservacion = "Ambiente seco"
+                },
+                new CategoriaAlimento
+                {
+                    NombreCategoria = "Lácteos",
+                    CondicionConservacion = "Cadena de frío (0-4°C)"
+                },
+                new CategoriaAlimento
+                {
+                    NombreCategoria = "Alimentos Preparados",
+                    CondicionConservacion = "Consumo inmediato o mantener caliente/refrigerado"
+                },
+                new CategoriaAlimento
+                {
+                    NombreCategoria = "No Perecederos",
+                    CondicionConservacion = "Lugar seco a temperatura ambiente"
+                }
             );
 
             await _context.SaveChangesAsync();
