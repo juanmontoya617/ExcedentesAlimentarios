@@ -12,7 +12,12 @@
             <h3 class="text-success fw-bold">Solicitudes de Excedentes</h3>
             <p class="text-muted mb-0">Consulta y administra las solicitudes de excedentes alimentarios.</p>
         </div>
-        <a href="/solicitudes/create" class="btn btn-success">+ Nueva solicitud</a>
+
+        <AuthorizeView Roles="Admin,Beneficiario">
+            <Authorized>
+                <a href="/solicitudes/create" class="btn btn-success">+ Nueva solicitud</a>
+            </Authorized>
+        </AuthorizeView>
     </div>
 
     @if (!string.IsNullOrEmpty(error))
@@ -55,10 +60,31 @@
                                     <td class="fw-semibold">@s.CodigoSolicitud</td>
                                     <td>@s.FechaSolicitud.ToString("dd/MM/yyyy HH:mm")</td>
                                     <td>@s.Justificacion</td>
-                                    <td><span class="@ObtenerClaseBadge(s.EstadoSolicitud)">@s.EstadoSolicitud</span></td>
+                                    <td>
+                                        <span class="@ObtenerClaseBadge(s.EstadoSolicitud)">
+                                            @s.EstadoSolicitud
+                                        </span>
+                                    </td>
                                     <td class="text-center">
-                                        <a href="/solicitudes/edit/@s.IdSolicitud" class="btn btn-warning btn-sm me-1 text-white">Editar</a>
-                                        <button class="btn btn-danger btn-sm" @onclick="() => AbrirModalEliminar(s)">Eliminar</button>
+
+                                        <AuthorizeView Roles="Admin,Donante">
+                                            <Authorized>
+                                                <a href="/solicitudes/edit/@s.IdSolicitud"
+                                                   class="btn btn-warning btn-sm me-1 text-white">
+                                                    Editar / Gestionar
+                                                </a>
+                                            </Authorized>
+                                        </AuthorizeView>
+
+                                        <AuthorizeView Roles="Admin">
+                                            <Authorized>
+                                                <button class="btn btn-danger btn-sm"
+                                                        @onclick="() => AbrirModalEliminar(s)">
+                                                    Eliminar
+                                                </button>
+                                            </Authorized>
+                                        </AuthorizeView>
+
                                     </td>
                                 </tr>
                             }
@@ -71,28 +97,46 @@
 </div>
 
 @* Modal Bootstrap de Confirmación *@
-@if (mostrarModalEliminar && solicitudAEliminar is not null)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content shadow border-0">
-                <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title">Confirmar Eliminación</h5>
-                    <button type="button" class="btn-close btn-close-white" @onclick="CerrarModalEliminar"></button>
-                </div>
-                <div class="modal-body py-4">
-                    <p class="mb-1 text-secondary">¿Estás seguro de que deseas eliminar esta solicitud?</p>
-                    <h5 class="fw-bold text-dark mt-2">Código: @solicitudAEliminar.CodigoSolicitud</h5>
-                    <small class="text-muted">Justificación: @solicitudAEliminar.Justificacion</small>
-                </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary" @onclick="CerrarModalEliminar">Cancelar</button>
-                    <button type="button" class="btn btn-danger" @onclick="ConfirmarEliminacionAsync">Eliminar definitivamente</button>
+<AuthorizeView Roles="Admin">
+    <Authorized>
+        @if (mostrarModalEliminar && solicitudAEliminar is not null)
+        {
+            <div class="modal fade show d-block" tabindex="-1"
+                 style="background-color: rgba(0,0,0,0.5);">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content shadow border-0">
+                        <div class="modal-header bg-danger text-white">
+                            <h5 class="modal-title">Confirmar Eliminación</h5>
+                            <button type="button" class="btn-close btn-close-white"
+                                    @onclick="CerrarModalEliminar"></button>
+                        </div>
+                        <div class="modal-body py-4">
+                            <p class="mb-1 text-secondary">
+                                ¿Estás seguro de que deseas eliminar esta solicitud?
+                            </p>
+                            <h5 class="fw-bold text-dark mt-2">
+                                Código: @solicitudAEliminar.CodigoSolicitud
+                            </h5>
+                            <small class="text-muted">
+                                Justificación: @solicitudAEliminar.Justificacion
+                            </small>
+                        </div>
+                        <div class="modal-footer bg-light">
+                            <button type="button" class="btn btn-secondary"
+                                    @onclick="CerrarModalEliminar">
+                                Cancelar
+                            </button>
+                            <button type="button" class="btn btn-danger"
+                                    @onclick="ConfirmarEliminacionAsync">
+                                Eliminar definitivamente
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
-}
+        }
+    </Authorized>
+</AuthorizeView>
 
 @code {
     private List<SolicitudesService.SolicitudDto> solicitudes = new();
@@ -111,6 +155,7 @@
     {
         cargando = true;
         error = string.Empty;
+
         try
         {
             solicitudes = await Servicio.ObtenerTodasAsync();
@@ -148,6 +193,7 @@
         CerrarModalEliminar();
 
         var ok = await Servicio.EliminarAsync(id);
+
         if (ok)
         {
             await CargarAsync();
