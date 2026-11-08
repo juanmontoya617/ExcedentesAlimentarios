@@ -10,10 +10,6 @@ using PlataformaExcedentesAlimentarios.Shared.Entities;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ==========================================
-// CONFIGURACIÓN CORS
-// ==========================================
-
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("WebAssemblyPolicy", policy =>
@@ -27,21 +23,10 @@ builder.Services.AddCors(options =>
     });
 });
 
-// ==========================================
-// SERVICIOS
-// ==========================================
-
 builder.Services.AddControllers();
 builder.Services.AddHttpContextAccessor();
-
 builder.Services.AddScoped<IAzureBlobHelper, AzureBlobHelper>();
-
 builder.Services.AddEndpointsApiExplorer();
-
-// ==========================================
-// CONFIGURACIÓN SWAGGER
-// ==========================================
-
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo
@@ -71,17 +56,13 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// ==========================================
-// CONFIGURACIÓN BASE DE DATOS
-// ==========================================
-
 builder.Services.AddDbContext<DataContext>(options =>
     options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
-
-// ==========================================
-// CONFIGURACIÓN IDENTITY
-// ==========================================
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        sqlOptions => sqlOptions.EnableRetryOnFailure(
+            maxRetryCount: 5,
+            maxRetryDelay: TimeSpan.FromSeconds(15),
+            errorNumbersToAdd: null)));
 
 builder.Services.AddIdentity<User, IdentityRole<string>>(options =>
 {
@@ -94,10 +75,6 @@ builder.Services.AddIdentity<User, IdentityRole<string>>(options =>
 })
 .AddEntityFrameworkStores<DataContext>()
 .AddDefaultTokenProviders();
-
-// ==========================================
-// CONFIGURACIÓN AUTENTICACIÓN JWT
-// ==========================================
 
 builder.Services.AddAuthentication(options =>
 {
@@ -124,21 +101,9 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-// ==========================================
-// SEED DATABASE
-// ==========================================
-
 builder.Services.AddTransient<SeedDb>();
 
-// ==========================================
-// CONSTRUCCIÓN DE LA APLICACIÓN
-// ==========================================
-
 var app = builder.Build();
-
-// ==========================================
-// MIGRACIONES Y DATOS INICIALES
-// ==========================================
 
 using (var scope = app.Services.CreateScope())
 {
@@ -153,12 +118,7 @@ using (var scope = app.Services.CreateScope())
     await seeder.SeedAsync();
 }
 
-// ==========================================
-// MIDDLEWARES
-// ==========================================
-
 app.UseSwagger();
-
 app.UseSwaggerUI(c =>
 {
     c.SwaggerEndpoint(
@@ -167,19 +127,9 @@ app.UseSwaggerUI(c =>
 });
 
 app.UseHttpsRedirection();
-
 app.UseStaticFiles();
-
 app.UseCors("WebAssemblyPolicy");
-
 app.UseAuthentication();
-
 app.UseAuthorization();
-
 app.MapControllers();
-
-// ==========================================
-// EJECUCIÓN
-// ==========================================
-
 app.Run();
