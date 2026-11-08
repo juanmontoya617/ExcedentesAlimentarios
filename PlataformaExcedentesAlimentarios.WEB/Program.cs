@@ -13,7 +13,7 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 
 builder.Services.AddScoped(sp => new HttpClient
 {
-    BaseAddress = new Uri("https://localhost:7147/")
+    BaseAddress = new Uri("https://api-excedentesalimentarios-2026-b5e9azcyefh4dtb8.brazilsouth-01.azurewebsites.net/")
 });
 
 builder.Services.AddAuthorizationCore();
