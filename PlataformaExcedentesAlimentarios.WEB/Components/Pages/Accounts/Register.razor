@@ -1,125 +1,201 @@
 ﻿@page "/register"
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Forms
 @using PlataformaExcedentesAlimentarios.Shared.DTOs
 @using PlataformaExcedentesAlimentarios.WEB.Services
+
 @inject IAccountsService AccountsService
-@inject NavigationManager NavigationManager
+@inject NavigationManager Navigation
 
-<PageTitle>Registro de Usuario</PageTitle>
+<PageTitle>Registro</PageTitle>
 
-<div class="row justify-content-center mt-4 mb-5">
-    <div class="col-md-6 col-lg-5">
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-success text-white text-center py-3">
-                <h4 class="mb-0">Crear Cuenta</h4>
-                <small>Plataforma de Excedentes Alimentarios</small>
-            </div>
-            <div class="card-body p-4">
-                @if (!string.IsNullOrEmpty(errorMessage))
-                {
-                    <div class="alert alert-danger py-2" role="alert">
-                        @errorMessage
-                    </div>
-                }
+<div class="container mt-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
 
-                @if (isSuccess)
-                {
-                    <div class="alert alert-success py-2" role="alert">
-                        Usuario registrado exitosamente. Redirigiendo al inicio de sesión...
-                    </div>
-                }
+                    <h3 class="text-primary text-center mb-4">
+                        Crear cuenta
+                    </h3>
 
-                <EditForm Model="userDTO" OnValidSubmit="HandleRegister">
-                    <DataAnnotationsValidator />
+                    @if (!string.IsNullOrWhiteSpace(mensaje))
+                    {
+                        <div class="alert alert-success">
+                            @mensaje
+                        </div>
+                    }
 
-                    <div class="row g-3">
-                        <div class="col-md-6">
+                    @if (!string.IsNullOrWhiteSpace(error))
+                    {
+                        <div class="alert alert-danger">
+                            @error
+                        </div>
+                    }
+
+                    <EditForm Model="userDTO" OnValidSubmit="RegistrarAsync">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        <div class="mb-3">
                             <label class="form-label">Nombres</label>
-                            <InputText @bind-Value="userDTO.FirstName" class="form-control" placeholder="Juan" />
-                            <ValidationMessage For="@(() => userDTO.FirstName)" class="text-danger small" />
+                            <InputText class="form-control"
+                                       @bind-Value="userDTO.FirstName" />
+                            <ValidationMessage For="@(() => userDTO.FirstName)" />
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="mb-3">
                             <label class="form-label">Apellidos</label>
-                            <InputText @bind-Value="userDTO.LastName" class="form-control" placeholder="Pérez" />
-                            <ValidationMessage For="@(() => userDTO.LastName)" class="text-danger small" />
+                            <InputText class="form-control"
+                                       @bind-Value="userDTO.LastName" />
+                            <ValidationMessage For="@(() => userDTO.LastName)" />
                         </div>
 
-                        <div class="col-12">
-                            <label class="form-label">Correo Electrónico</label>
-                            <InputText @bind-Value="userDTO.Email" class="form-control" placeholder="correo@ejemplo.com" />
-                            <ValidationMessage For="@(() => userDTO.Email)" class="text-danger small" />
+                        <div class="mb-3">
+                            <label class="form-label">Correo electrónico</label>
+                            <InputText class="form-control"
+                                       type="email"
+                                       @bind-Value="userDTO.Email" />
+                            <ValidationMessage For="@(() => userDTO.Email)" />
                         </div>
 
-                        <div class="col-12">
-                            <InputImg Label="Foto de Perfil" ImageSelected="ImageSelectedHandler" ImageURL="@userDTO.PhotoUrl" />
-                            <ValidationMessage For="@(() => userDTO.PhotoUrl)" class="text-danger small" />
+                        <div class="mb-3">
+                            <label class="form-label">Tipo de usuario</label>
+
+                            <InputSelect class="form-select"
+                                         @bind-Value="userDTO.Role">
+                                <option value="Beneficiario">Beneficiario</option>
+                                <option value="Donante">Donante</option>
+                            </InputSelect>
+
+                            <ValidationMessage For="@(() => userDTO.Role)" />
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Fotografía de perfil</label>
+
+                            <InputFile OnChange="SeleccionarFotoAsync"
+                                       class="form-control"
+                                       accept="image/*" />
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(userDTO.PhotoUrl))
+                        {
+                            <div class="mb-3 text-center">
+                                <img src="@userDTO.PhotoUrl"
+                                     alt="Vista previa"
+                                     style="max-width:120px; max-height:120px; border-radius:50%;" />
+                            </div>
+                        }
+
+                        <div class="mb-3">
                             <label class="form-label">Contraseña</label>
-                            <InputText @bind-Value="userDTO.Password" type="password" class="form-control" placeholder="••••••••" />
-                            <ValidationMessage For="@(() => userDTO.Password)" class="text-danger small" />
+                            <InputText class="form-control"
+                                       type="password"
+                                       @bind-Value="userDTO.Password" />
+                            <ValidationMessage For="@(() => userDTO.Password)" />
                         </div>
 
-                        <div class="col-md-6">
-                            <label class="form-label">Confirmar Contraseña</label>
-                            <InputText @bind-Value="userDTO.PasswordConfirm" type="password" class="form-control" placeholder="••••••••" />
-                            <ValidationMessage For="@(() => userDTO.PasswordConfirm)" class="text-danger small" />
+                        <div class="mb-3">
+                            <label class="form-label">Confirmar contraseña</label>
+                            <InputText class="form-control"
+                                       type="password"
+                                       @bind-Value="userDTO.PasswordConfirm" />
+                            <ValidationMessage For="@(() => userDTO.PasswordConfirm)" />
                         </div>
-                    </div>
 
-                    <div class="d-grid gap-2 mt-4">
-                        <button type="submit" class="btn btn-success" disabled="@isLoading">
-                            @if (isLoading)
-                            {
-                                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                                <span>Registrando...</span>
-                            }
-                            else
-                            {
-                                <span>Registrarse</span>
-                            }
+                        <button type="submit"
+                                class="btn btn-primary w-100"
+                                disabled="@registrando">
+                            @(registrando ? "Registrando..." : "Crear cuenta")
                         </button>
+                    </EditForm>
+
+                    <div class="text-center mt-3">
+                        <span>¿Ya tienes una cuenta?</span>
+                        <a href="/login">Iniciar sesión</a>
                     </div>
-                </EditForm>
-            </div>
-            <div class="card-footer bg-light text-center py-3">
-                <span class="text-muted small">¿Ya tienes una cuenta? </span>
-                <a href="/login" class="text-success text-decoration-none fw-semibold">Inicia sesión</a>
+
+                </div>
             </div>
         </div>
     </div>
 </div>
 
 @code {
-    private UserDTO userDTO = new();
-    private string errorMessage = string.Empty;
-    private bool isLoading = false;
-    private bool isSuccess = false;
-
-    private void ImageSelectedHandler(string imageBase64)
+    private UserDTO userDTO = new()
     {
-        userDTO.PhotoUrl = imageBase64;
+        Role = "Beneficiario"
+    };
+
+    private bool registrando;
+    private string? error;
+    private string? mensaje;
+
+    private async Task SeleccionarFotoAsync(InputFileChangeEventArgs e)
+    {
+        error = null;
+
+        try
+        {
+            var archivo = e.File;
+
+            if (archivo.Size > 5 * 1024 * 1024)
+            {
+                error = "La fotografía no puede superar los 5 MB.";
+                return;
+            }
+
+            using var stream = archivo.OpenReadStream(5 * 1024 * 1024);
+            using var memoryStream = new MemoryStream();
+
+            await stream.CopyToAsync(memoryStream);
+
+            var contenido = Convert.ToBase64String(memoryStream.ToArray());
+
+            userDTO.PhotoUrl =
+                $"data:{archivo.ContentType};base64,{contenido}";
+        }
+        catch (Exception)
+        {
+            error = "No se pudo cargar la fotografía.";
+        }
     }
 
-    private async Task HandleRegister()
+    private async Task RegistrarAsync()
     {
-        isLoading = true;
-        errorMessage = string.Empty;
+        if (registrando)
+            return;
 
-        var success = await AccountsService.RegisterAsync(userDTO);
+        registrando = true;
+        error = null;
+        mensaje = null;
 
-        if (success)
+        try
         {
-            isSuccess = true;
-            await Task.Delay(1500);
-            NavigationManager.NavigateTo("/login");
-        }
-        else
-        {
-            errorMessage = "No fue posible registrar el usuario. Verifique los datos ingresados o si el correo ya existe.";
-        }
+            var resultado = await AccountsService.RegisterAsync(userDTO);
 
-        isLoading = false;
+            if (resultado)
+            {
+                mensaje = "Cuenta creada correctamente. Ahora puedes iniciar sesión.";
+
+                userDTO = new UserDTO
+                {
+                    Role = "Beneficiario"
+                };
+            }
+            else
+            {
+                error = "No se pudo crear la cuenta. Verifica el correo y los datos ingresados.";
+            }
+        }
+        catch (Exception ex)
+        {
+            error = $"Error durante el registro: {ex.Message}";
+        }
+        finally
+        {
+            registrando = false;
+        }
     }
 }

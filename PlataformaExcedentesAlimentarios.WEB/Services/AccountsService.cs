@@ -7,155 +7,147 @@ using Microsoft.JSInterop;
 using PlataformaExcedentesAlimentarios.Shared.DTOs;
 using PlataformaExcedentesAlimentarios.Shared.Entities;
 
-namespace PlataformaExcedentesAlimentarios.WEB.Services
+namespace PlataformaExcedentesAlimentarios.WEB.Services;
+
+public class AccountsService : IAccountsService
 {
-    public class AccountsService : IAccountsService
+    private readonly HttpClient _http;
+    private readonly IJSRuntime _jsRuntime;
+    private readonly CustomAuthenticationStateProvider _authenticationStateProvider;
+
+    private const string TokenKey = "authToken";
+
+    public AccountsService(
+        HttpClient http,
+        IJSRuntime jsRuntime,
+        AuthenticationStateProvider authenticationStateProvider)
     {
-        private readonly HttpClient _http;
-        private readonly IJSRuntime _jsRuntime;
-        private readonly CustomAuthenticationStateProvider _authenticationStateProvider;
+        _http = http;
+        _jsRuntime = jsRuntime;
+        _authenticationStateProvider =
+            (CustomAuthenticationStateProvider)authenticationStateProvider;
+    }
 
-        private const string TokenKey = "authToken";
-
-        public AccountsService(
-            HttpClient http,
-            IJSRuntime jsRuntime,
-            AuthenticationStateProvider authenticationStateProvider)
+    public async Task<bool> LoginAsync(LoginDTO loginDTO)
+    {
+        try
         {
-            _http = http;
-            _jsRuntime = jsRuntime;
-            _authenticationStateProvider =
-                (CustomAuthenticationStateProvider)authenticationStateProvider;
-        }
+            var response = await _http.PostAsJsonAsync(
+                "api/Accounts/Login", loginDTO);
 
-        public async Task<bool> LoginAsync(LoginDTO loginDTO)
-        {
-            try
-            {
-                var response = await _http.PostAsJsonAsync("api/Accounts/Login", loginDTO);
-
-                if (!response.IsSuccessStatusCode)
-                {
-                    return false;
-                }
-
-                var resultado = await response.Content.ReadFromJsonAsync<TokenResponse>();
-
-                if (resultado == null || string.IsNullOrWhiteSpace(resultado.Token))
-                {
-                    return false;
-                }
-
-                await GuardarTokenAsync(resultado.Token);
-                return true;
-            }
-            catch (HttpRequestException)
-            {
+            if (!response.IsSuccessStatusCode)
                 return false;
-            }
-            catch (System.Text.Json.JsonException)
-            {
+
+            var resultado =
+                await response.Content.ReadFromJsonAsync<TokenResponse>();
+
+            if (resultado == null ||
+                string.IsNullOrWhiteSpace(resultado.Token))
                 return false;
-            }
+
+            await GuardarTokenAsync(resultado.Token);
+
+            return true;
         }
-
-        public async Task<bool> RegisterAsync(UserDTO userDTO)
+        catch (HttpRequestException)
         {
-            try
-            {
-                var response = await _http.PostAsJsonAsync("api/Accounts/CreateUser", userDTO);
-
-                if (!response.IsSuccessStatusCode)
-                {
-                    return false;
-                }
-
-                var resultado = await response.Content.ReadFromJsonAsync<TokenResponse>();
-
-                if (resultado != null && !string.IsNullOrWhiteSpace(resultado.Token))
-                {
-                    await GuardarTokenAsync(resultado.Token);
-                }
-
-                return true;
-            }
-            catch (HttpRequestException)
-            {
-                return false;
-            }
-            catch (System.Text.Json.JsonException)
-            {
-                return false;
-            }
+            return false;
         }
-
-        public async Task<User?> GetProfileAsync()
+        catch (System.Text.Json.JsonException)
         {
-            await CargarTokenAsync();
-
-            try
-            {
-                return await _http.GetFromJsonAsync<User>("api/Accounts/my-profile");
-            }
-            catch (HttpRequestException)
-            {
-                return null;
-            }
+            return false;
         }
+    }
 
-        public async Task<bool> ChangePasswordAsync(ChangePasswordDTO changePasswordDTO)
+    public async Task<bool> RegisterAsync(UserDTO userDTO)
+    {
+        try
         {
-            await CargarTokenAsync();
-
-            var response = await _http.PutAsJsonAsync("api/Accounts", changePasswordDTO);
+            var response = await _http.PostAsJsonAsync(
+                "api/Accounts/CreateUser", userDTO);
 
             return response.IsSuccessStatusCode;
         }
-
-        public async Task LogoutAsync()
+        catch (HttpRequestException)
         {
-            await _jsRuntime.InvokeVoidAsync("localStorage.removeItem", TokenKey);
-            ConfigurarToken(null);
-            _authenticationStateProvider.NotificarCierreSesion();
+            return false;
         }
+    }
 
-        // Recupera el token antes de realizar operaciones protegidas.
-        public async Task PrepararAutorizacionAsync()
+    public async Task<User?> GetProfileAsync()
+    {
+        await CargarTokenAsync();
+
+        try
         {
-            await CargarTokenAsync();
+            return await _http.GetFromJsonAsync<User>(
+                "api/Accounts/my-profile");
         }
-
-        private async Task GuardarTokenAsync(string token)
+        catch (HttpRequestException)
         {
-            await _jsRuntime.InvokeVoidAsync("localStorage.setItem", TokenKey, token);
-            ConfigurarToken(token);
-            _authenticationStateProvider.NotificarAutenticacion(token);
+            return null;
         }
+    }
 
-        private async Task CargarTokenAsync()
+    public async Task<bool> ChangePasswordAsync(
+        ChangePasswordDTO changePasswordDTO)
+    {
+        await CargarTokenAsync();
+
+        var response = await _http.PutAsJsonAsync(
+            "api/Accounts", changePasswordDTO);
+
+        return response.IsSuccessStatusCode;
+    }
+
+    public async Task LogoutAsync()
+    {
+        await _jsRuntime.InvokeVoidAsync(
+            "localStorage.removeItem", TokenKey);
+
+        ConfigurarToken(null);
+        _authenticationStateProvider.NotificarCierreSesion();
+    }
+
+    public async Task PrepararAutorizacionAsync()
+    {
+        await CargarTokenAsync();
+    }
+
+    private async Task GuardarTokenAsync(string token)
+    {
+        await _jsRuntime.InvokeVoidAsync(
+            "localStorage.setItem", TokenKey, token);
+
+        ConfigurarToken(token);
+        _authenticationStateProvider.NotificarAutenticacion(token);
+    }
+
+    private async Task CargarTokenAsync()
+    {
+        var token = await _jsRuntime.InvokeAsync<string?>(
+            "localStorage.getItem", TokenKey);
+
+        ConfigurarToken(token);
+    }
+
+    private void ConfigurarToken(string? token)
+    {
+        _http.DefaultRequestHeaders.Authorization = null;
+
+        if (!string.IsNullOrWhiteSpace(token))
         {
-            var token = await _jsRuntime.InvokeAsync<string?>("localStorage.getItem", TokenKey);
-            ConfigurarToken(token);
+            _http.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", token);
         }
+    }
 
-        private void ConfigurarToken(string? token)
-        {
-            _http.DefaultRequestHeaders.Authorization = null;
+    private sealed class TokenResponse
+    {
+        [JsonPropertyName("token")]
+        public string Token { get; set; } = string.Empty;
 
-            if (!string.IsNullOrWhiteSpace(token))
-            {
-                _http.DefaultRequestHeaders.Authorization =
-                    new AuthenticationHeaderValue("Bearer", token);
-            }
-        }
-
-        private sealed class TokenResponse
-        {
-            [JsonPropertyName("token")]
-            public string Token { get; set; } = string.Empty;
-
-            [JsonPropertyName("expiration")]
-            public DateTime Expiration { get; set; }
-        }
+        [JsonPropertyName("expiration")]
+        public DateTime Expiration { get; set; }
     }
 }
