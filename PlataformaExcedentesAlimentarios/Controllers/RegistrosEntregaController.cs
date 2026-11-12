@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,20 +21,55 @@ public class RegistrosEntregaController : ControllerBase
         _context = context;
     }
 
+    // ADMIN, DONANTE Y BENEFICIARIO:
+    // El beneficiario únicamente consulta sus propios registros.
     [HttpGet]
-    [AllowAnonymous]
+    [Authorize(Roles = "Admin,Donante,Beneficiario")]
     public async Task<ActionResult<IEnumerable<RegistroEntrega>>> Get()
     {
-        return Ok(await _context.RegistrosEntrega.AsNoTracking().ToListAsync());
+        var consulta = _context.RegistrosEntrega.AsNoTracking();
+
+        if (User.IsInRole("Beneficiario"))
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return Forbid();
+            }
+
+            consulta = consulta.Where(r =>
+                r.Solicitud != null &&
+                r.Solicitud.UserId == userId);
+        }
+
+        return Ok(await consulta.ToListAsync());
     }
 
+    // ADMIN, DONANTE Y BENEFICIARIO:
+    // También se valida la propiedad cuando consultan un registro por ID.
     [HttpGet("{id:int}")]
-    [AllowAnonymous]
+    [Authorize(Roles = "Admin,Donante,Beneficiario")]
     public async Task<ActionResult<RegistroEntrega>> Get(int id)
     {
-        var registro = await _context.RegistrosEntrega
-            .AsNoTracking()
-            .FirstOrDefaultAsync(r => r.IdRegistroEntrega == id);
+        var consulta = _context.RegistrosEntrega.AsNoTracking();
+
+        if (User.IsInRole("Beneficiario"))
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return Forbid();
+            }
+
+            consulta = consulta.Where(r =>
+                r.Solicitud != null &&
+                r.Solicitud.UserId == userId);
+        }
+
+        var registro = await consulta.FirstOrDefaultAsync(
+            r => r.IdRegistroEntrega == id);
 
         if (registro == null)
         {
@@ -42,9 +79,11 @@ public class RegistrosEntregaController : ControllerBase
         return Ok(registro);
     }
 
+    // ADMIN Y DONANTE: pueden crear registros.
     [HttpPost]
-    [AllowAnonymous]
-    public async Task<ActionResult<RegistroEntrega>> Post([FromBody] RegistroEntrega registro)
+    [Authorize(Roles = "Admin,Donante")]
+    public async Task<ActionResult<RegistroEntrega>> Post(
+        [FromBody] RegistroEntrega registro)
     {
         if (registro.FechaEntrega == default)
         {
@@ -59,16 +98,23 @@ public class RegistrosEntregaController : ControllerBase
         _context.RegistrosEntrega.Add(registro);
         await _context.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(Get), new { id = registro.IdRegistroEntrega }, registro);
+        return CreatedAtAction(
+            nameof(Get),
+            new { id = registro.IdRegistroEntrega },
+            registro);
     }
 
+    // ADMIN Y DONANTE: pueden actualizar registros.
     [HttpPut("{id:int}")]
-    [AllowAnonymous]
-    public async Task<IActionResult> Put(int id, [FromBody] RegistroEntrega registro)
+    [Authorize(Roles = "Admin,Donante")]
+    public async Task<IActionResult> Put(
+        int id,
+        [FromBody] RegistroEntrega registro)
     {
         if (id != registro.IdRegistroEntrega)
         {
-            return BadRequest("El ID de la URL no coincide con el ID del modelo.");
+            return BadRequest(
+                "El ID de la URL no coincide con el ID del modelo.");
         }
 
         if (!ModelState.IsValid)
@@ -84,24 +130,30 @@ public class RegistrosEntregaController : ControllerBase
         }
         catch (DbUpdateConcurrencyException)
         {
-            if (!await _context.RegistrosEntrega.AnyAsync(r => r.IdRegistroEntrega == id))
+            if (!await _context.RegistrosEntrega.AnyAsync(
+                r => r.IdRegistroEntrega == id))
             {
-                return NotFound($"El registro con ID {id} ya no existe.");
+                return NotFound(
+                    $"El registro con ID {id} ya no existe.");
             }
+
             throw;
         }
 
         return NoContent();
     }
 
+    // ÚNICAMENTE ADMIN: puede eliminar registros.
     [HttpDelete("{id:int}")]
-    [AllowAnonymous]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         var registro = await _context.RegistrosEntrega.FindAsync(id);
+
         if (registro == null)
         {
-            return NotFound($"No se encontró el registro con ID {id}.");
+            return NotFound(
+                $"No se encontró el registro con ID {id}.");
         }
 
         _context.RegistrosEntrega.Remove(registro);
