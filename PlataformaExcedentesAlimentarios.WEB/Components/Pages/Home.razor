@@ -1,9 +1,12 @@
 ﻿@page "/"
 
+@using Microsoft.AspNetCore.Components.Authorization
+
 @inject ExcedentesService ExcedentesService
 @inject EstablecimientosService EstablecimientosService
 @inject SolicitudesService SolicitudesService
 @inject RegistrosEntregaService RegistrosEntregaService
+@inject AuthenticationStateProvider ProveedorAutenticacion
 
 <PageTitle>Inicio - Plataforma de Excedentes Alimentarios</PageTitle>
 
@@ -127,24 +130,28 @@
                     <a href="/excedentes" class="kpi-arrow-btn" title="Ir a Excedentes">→</a>
                 </article>
 
-                <article class="kpi-card kpi-blue">
-                    <div class="kpi-illustration">
-                        <svg viewBox="0 0 56 56" fill="none">
-                            <rect x="12" y="22" width="32" height="24" rx="2" fill="#E0F2FE" stroke="#1E293B" stroke-width="2.2" />
-                            <path d="M10 14H46L49 23H7L10 14Z" fill="#0284C7" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" />
-                            <rect x="23" y="31" width="10" height="15" fill="#38BDF8" stroke="#1E293B" stroke-width="2" />
-                            <rect x="15" y="28" width="5" height="6" fill="#BAE6FD" stroke="#1E293B" stroke-width="1.8" />
-                            <rect x="36" y="28" width="5" height="6" fill="#BAE6FD" stroke="#1E293B" stroke-width="1.8" />
-                            <line x1="8" y1="46" x2="48" y2="46" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" />
-                        </svg>
-                    </div>
-                    <div class="kpi-info">
-                        <span class="kpi-title">Establecimientos registrados</span>
-                        <strong class="kpi-value">@establecimientosRegistrados</strong>
-                        <span class="kpi-description">Establecimientos en la plataforma</span>
-                    </div>
-                    <a href="/establecimientos" class="kpi-arrow-btn" title="Ir a Establecimientos">→</a>
-                </article>
+                <AuthorizeView Roles="Admin,Donante">
+                    <Authorized>
+                        <article class="kpi-card kpi-blue">
+                            <div class="kpi-illustration">
+                                <svg viewBox="0 0 56 56" fill="none">
+                                    <rect x="12" y="22" width="32" height="24" rx="2" fill="#E0F2FE" stroke="#1E293B" stroke-width="2.2" />
+                                    <path d="M10 14H46L49 23H7L10 14Z" fill="#0284C7" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" />
+                                    <rect x="23" y="31" width="10" height="15" fill="#38BDF8" stroke="#1E293B" stroke-width="2" />
+                                    <rect x="15" y="28" width="5" height="6" fill="#BAE6FD" stroke="#1E293B" stroke-width="1.8" />
+                                    <rect x="36" y="28" width="5" height="6" fill="#BAE6FD" stroke="#1E293B" stroke-width="1.8" />
+                                    <line x1="8" y1="46" x2="48" y2="46" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" />
+                                </svg>
+                            </div>
+                            <div class="kpi-info">
+                                <span class="kpi-title">Establecimientos registrados</span>
+                                <strong class="kpi-value">@establecimientosRegistrados</strong>
+                                <span class="kpi-description">Establecimientos en la plataforma</span>
+                            </div>
+                            <a href="/establecimientos" class="kpi-arrow-btn" title="Ir a Establecimientos">→</a>
+                        </article>
+                    </Authorized>
+                </AuthorizeView>
 
                 <article class="kpi-card kpi-amber">
                     <div class="kpi-illustration">
@@ -271,7 +278,7 @@
                     </Authorized>
                 </AuthorizeView>
 
-                <AuthorizeView Roles="Admin,Donante, Beneficiario">
+                <AuthorizeView Roles="Admin,Donante,Beneficiario">
                     <Authorized>
                         <a href="/registrosentrega" class="quick-access-card quick-rose">
                             <span class="quick-illustration">
@@ -302,7 +309,7 @@
         <svg class="landscape-left-art" viewBox="0 0 320 185" fill="none">
 
             <path d="M180 28L183 35L190 38L183 41L180 48L177 41L170 38L177 35L180 28Z" fill="#FACC15" />
-            <path d="M235 45L237 50L242 52L237 54L235 59L233 54L228 52L233 50L235 45Z" fill="#FACC15" />
+            <path d="M235 45L237 50L242 52L237 54L235 59L233 54L228 52L233 50Z" fill="#FACC15" />
 
             <ellipse cx="48" cy="54" rx="20" ry="28" transform="rotate(-20 48 54)" fill="#16A34A" stroke="#1E293B" stroke-width="3" />
             <ellipse cx="78" cy="46" rx="22" ry="30" fill="#22C55E" stroke="#1E293B" stroke-width="3" />
@@ -410,16 +417,24 @@
     {
         try
         {
+            var estado = await ProveedorAutenticacion.GetAuthenticationStateAsync();
+            var usuario = estado.User;
+
             var excedentes = await ExcedentesService.ObtenerTodosAsync();
 
             excedentesDisponibles = excedentes.Count(e =>
                 e.Estado == "Disponible" &&
                 e.CantidadDisponible > 0);
 
-            var establecimientos =
-                await EstablecimientosService.ObtenerTodosAsync();
+            // Solo Admin y Donante consultan y muestran
+            // el indicador de establecimientos registrados.
+            if (usuario.IsInRole("Admin") || usuario.IsInRole("Donante"))
+            {
+                var establecimientos =
+                    await EstablecimientosService.ObtenerTodosAsync();
 
-            establecimientosRegistrados = establecimientos.Count;
+                establecimientosRegistrados = establecimientos.Count;
+            }
 
             var solicitudes = await SolicitudesService.ObtenerTodasAsync();
 

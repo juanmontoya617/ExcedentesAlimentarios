@@ -1,4 +1,6 @@
 ﻿
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PlataformaExcedentesAlimentarios.API.Data;
@@ -8,6 +10,7 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class EstablecimientosController : ControllerBase
 {
     private readonly DataContext _context;
@@ -18,16 +21,34 @@ public class EstablecimientosController : ControllerBase
     }
 
     // GET: api/Establecimientos
-    // Consultar todos los establecimientos
+    // Admin consulta todos; Donante consulta únicamente los propios.
     [HttpGet]
+    [Authorize(Roles = "Admin,Donante")]
     public async Task<ActionResult<IEnumerable<Establecimiento>>> GetEstablecimientos()
     {
-        return Ok(await _context.Establecimientos.ToListAsync());
+        if (User.IsInRole("Admin"))
+        {
+            return Ok(await _context.Establecimientos.ToListAsync());
+        }
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return Forbid();
+        }
+
+        var establecimientos = await _context.Establecimientos
+            .Where(e => e.UserId == userId)
+            .ToListAsync();
+
+        return Ok(establecimientos);
     }
 
     // GET: api/Establecimientos/5
-    // Consultar un establecimiento por su ID
+    // Donante solamente puede consultar sus propios establecimientos.
     [HttpGet("{id}")]
+    [Authorize(Roles = "Admin,Donante")]
     public async Task<ActionResult<Establecimiento>> GetEstablecimiento(int id)
     {
         var establecimiento = await _context.Establecimientos
@@ -38,25 +59,56 @@ public class EstablecimientosController : ControllerBase
             return NotFound("No se encontró el establecimiento.");
         }
 
+        if (User.IsInRole("Donante"))
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(userId) ||
+                establecimiento.UserId != userId)
+            {
+                return NotFound("No se encontró el establecimiento.");
+            }
+        }
+
         return Ok(establecimiento);
     }
 
     // POST: api/Establecimientos
-    // Registrar un establecimiento
+    // El propietario del Donante se asigna automáticamente desde el JWT.
     [HttpPost]
+    [Authorize(Roles = "Admin,Donante")]
     public async Task<ActionResult<Establecimiento>> PostEstablecimiento(
         [FromBody] Establecimiento establecimiento)
     {
-        // Validar que el usuario asociado exista
-        var usuario = await _context.Users
-            .FindAsync(establecimiento.UserId);
-
-        if (usuario == null)
+        if (User.IsInRole("Donante"))
         {
-            return BadRequest("El usuario asociado no existe.");
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return Forbid();
+            }
+
+            // No se confía en el UserId enviado desde el formulario.
+            establecimiento.UserId = userId;
+        }
+        else
+        {
+            // El administrador debe indicar un usuario responsable válido.
+            if (string.IsNullOrWhiteSpace(establecimiento.UserId))
+            {
+                return BadRequest("Debe indicar el usuario responsable.");
+            }
+
+            var usuario = await _context.Users.FindAsync(
+                establecimiento.UserId);
+
+            if (usuario == null)
+            {
+                return BadRequest("El usuario asociado no existe.");
+            }
         }
 
-        // Validar que no se repita el NIT y el código de sede
         var existe = await _context.Establecimientos.AnyAsync(e =>
             e.Nit == establecimiento.Nit &&
             e.CodigoSede == establecimiento.CodigoSede);
@@ -87,15 +139,17 @@ public class EstablecimientosController : ControllerBase
     }
 
     // PUT: api/Establecimientos/5
-    // Actualizar un establecimiento
+    // Donante solo puede editar sus establecimientos y no puede cambiar su propietario.
     [HttpPut("{id}")]
+    [Authorize(Roles = "Admin,Donante")]
     public async Task<IActionResult> PutEstablecimiento(
         int id,
         [FromBody] Establecimiento establecimiento)
     {
         if (id != establecimiento.IdEstablecimiento)
         {
-            return BadRequest("El ID de la URL no coincide con el ID del establecimiento.");
+            return BadRequest(
+                "El ID de la URL no coincide con el ID del establecimiento.");
         }
 
         var establecimientoExistente = await _context.Establecimientos
@@ -106,16 +160,35 @@ public class EstablecimientosController : ControllerBase
             return NotFound("No se encontró el establecimiento.");
         }
 
-        // Validar que el usuario asociado exista
-        var usuario = await _context.Users
-            .FindAsync(establecimiento.UserId);
-
-        if (usuario == null)
+        if (User.IsInRole("Donante"))
         {
-            return BadRequest("El usuario asociado no existe.");
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(userId) ||
+                establecimientoExistente.UserId != userId)
+            {
+                return NotFound("No se encontró el establecimiento.");
+            }
+
+            // Se conserva el propietario original, aunque el cliente
+            // intente enviar otro UserId.
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(establecimiento.UserId))
+            {
+                return BadRequest("Debe indicar el usuario responsable.");
+            }
+
+            var usuario = await _context.Users.FindAsync(
+                establecimiento.UserId);
+
+            if (usuario == null)
+            {
+                return BadRequest("El usuario asociado no existe.");
+            }
         }
 
-        // Validar que el NIT y el código de sede no estén registrados en otro establecimiento
         var existe = await _context.Establecimientos.AnyAsync(e =>
             e.IdEstablecimiento != id &&
             e.Nit == establecimiento.Nit &&
@@ -133,7 +206,11 @@ public class EstablecimientosController : ControllerBase
         establecimientoExistente.Direccion = establecimiento.Direccion;
         establecimientoExistente.Telefono = establecimiento.Telefono;
         establecimientoExistente.Ciudad = establecimiento.Ciudad;
-        establecimientoExistente.UserId = establecimiento.UserId;
+
+        if (User.IsInRole("Admin"))
+        {
+            establecimientoExistente.UserId = establecimiento.UserId;
+        }
 
         await _context.SaveChangesAsync();
 
@@ -141,8 +218,9 @@ public class EstablecimientosController : ControllerBase
     }
 
     // DELETE: api/Establecimientos/5
-    // Eliminar un establecimiento por su ID
+    // Admin puede eliminar cualquiera; Donante solamente los propios.
     [HttpDelete("{id}")]
+    [Authorize(Roles = "Admin,Donante")]
     public async Task<IActionResult> DeleteEstablecimiento(int id)
     {
         var establecimiento = await _context.Establecimientos
@@ -153,10 +231,20 @@ public class EstablecimientosController : ControllerBase
             return NotFound("No se encontró el establecimiento.");
         }
 
+        if (User.IsInRole("Donante"))
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrWhiteSpace(userId) ||
+                establecimiento.UserId != userId)
+            {
+                return NotFound("No se encontró el establecimiento.");
+            }
+        }
+
         _context.Establecimientos.Remove(establecimiento);
         await _context.SaveChangesAsync();
 
         return NoContent();
     }
 }
-

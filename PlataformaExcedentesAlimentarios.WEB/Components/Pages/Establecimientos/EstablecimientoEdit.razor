@@ -1,8 +1,10 @@
 ﻿@page "/establecimientos/edit/{Id:int}"
+@using Microsoft.AspNetCore.Components.Authorization
 @using PlataformaExcedentesAlimentarios.Shared.Entities
 @using PlataformaExcedentesAlimentarios.WEB.Services
 @inject EstablecimientosService Servicio
 @inject NavigationManager Navegacion
+@inject AuthenticationStateProvider ProveedorAutenticacion
 
 <PageTitle>Editar establecimiento</PageTitle>
 
@@ -31,7 +33,8 @@ else if (establecimiento != null)
                                  OnGuardar="GuardarAsync"
                                  OnCancelar="Cancelar"
                                  TextoBoton="Guardar cambios"
-                                 Guardando="guardando" />
+                                 Guardando="guardando"
+                                 MostrarUsuarioResponsable="@esAdministrador" />
         </div>
     </div>
 }
@@ -43,6 +46,7 @@ else if (establecimiento != null)
     private Establecimiento? establecimiento;
     private bool cargando = true;
     private bool guardando;
+    private bool esAdministrador;
     private string? error;
 
     protected override async Task OnParametersSetAsync()
@@ -52,6 +56,9 @@ else if (establecimiento != null)
 
         try
         {
+            var estado = await ProveedorAutenticacion.GetAuthenticationStateAsync();
+            esAdministrador = estado.User.IsInRole("Admin");
+
             establecimiento = await Servicio.ObtenerPorIdAsync(Id);
 
             if (establecimiento == null)
@@ -86,7 +93,7 @@ else if (establecimiento != null)
         }
         catch (Exception)
         {
-            error = "No se pudieron guardar los cambios. Verifica los datos y que el usuario responsable exista.";
+            error = "No se pudieron guardar los cambios. Verifica los datos y los permisos de tu cuenta.";
         }
         finally
         {

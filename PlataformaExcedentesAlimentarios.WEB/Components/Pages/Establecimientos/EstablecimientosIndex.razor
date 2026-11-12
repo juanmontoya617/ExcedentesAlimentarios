@@ -1,120 +1,136 @@
 ﻿@page "/establecimientos"
+@using Microsoft.AspNetCore.Components.Authorization
 @using PlataformaExcedentesAlimentarios.Shared.Entities
 @using PlataformaExcedentesAlimentarios.WEB.Services
 @inject EstablecimientosService Servicio
 
 <PageTitle>Gestión de Establecimientos</PageTitle>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h3 class="mb-0 text-primary">Gestión de Establecimientos</h3>
+<AuthorizeView Roles="Admin,Donante">
+    <Authorized>
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="mb-0 text-primary">Gestión de Establecimientos</h3>
 
-    <a href="/establecimientos/create" class="btn btn-primary">
-        Nuevo Establecimiento
-    </a>
-</div>
+            <a href="/establecimientos/create" class="btn btn-primary">
+                Nuevo Establecimiento
+            </a>
+        </div>
 
-@if (!string.IsNullOrWhiteSpace(mensaje))
-{
-    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
-        @mensaje
-        <button type="button" class="btn-close" @onclick="() => mensaje = null"></button>
-    </div>
-}
+        @if (!string.IsNullOrWhiteSpace(mensaje))
+        {
+            <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+                @mensaje
+                <button type="button" class="btn-close" @onclick="() => mensaje = null"></button>
+            </div>
+        }
 
-@if (!string.IsNullOrWhiteSpace(error))
-{
-    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
-        @error
-        <button type="button" class="btn-close" @onclick="() => error = null"></button>
-    </div>
-}
+        @if (!string.IsNullOrWhiteSpace(error))
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                @error
+                <button type="button" class="btn-close" @onclick="() => error = null"></button>
+            </div>
+        }
 
-@if (cargando)
-{
-    <div class="text-center py-5">
-        <div class="spinner-border text-primary" role="status"></div>
-        <p class="mt-2">Cargando establecimientos...</p>
-    </div>
-}
-else if (establecimientos.Count == 0)
-{
-    <div class="alert alert-info">
-        No hay establecimientos registrados.
-    </div>
-}
-else
-{
-    <div class="table-responsive shadow-sm rounded">
-        <table class="table table-hover table-striped align-middle">
-            <thead class="table-primary">
-                <tr>
-                    <th>ID</th>
-                    <th>Nombre</th>
-                    <th>NIT</th>
-                    <th>Código de sede</th>
-                    <th>Dirección</th>
-                    <th>Teléfono</th>
-                    <th>Ciudad</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
+        @if (cargando)
+        {
+            <div class="text-center py-5">
+                <div class="spinner-border text-primary" role="status"></div>
+                <p class="mt-2">Cargando establecimientos...</p>
+            </div>
+        }
+        else if (establecimientos.Count == 0)
+        {
+            <div class="alert alert-info">
+                No hay establecimientos registrados.
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive shadow-sm rounded">
+                <table class="table table-hover table-striped align-middle">
+                    <thead class="table-primary">
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>NIT</th>
+                            <th>Código de sede</th>
+                            <th>Dirección</th>
+                            <th>Teléfono</th>
+                            <th>Ciudad</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
 
-            <tbody>
-                @foreach (var establecimiento in establecimientos)
-                {
-                    <tr>
-                        <td>@establecimiento.IdEstablecimiento</td>
-                        <td>@establecimiento.Nombre</td>
-                        <td>@establecimiento.Nit</td>
-                        <td>@(establecimiento.CodigoSede ?? "No registrado")</td>
-                        <td>@establecimiento.Direccion</td>
-                        <td>@establecimiento.Telefono</td>
-                        <td>@establecimiento.Ciudad</td>
-                        <td>
-                            <a href="@($"/establecimientos/edit/{establecimiento.IdEstablecimiento}")"
-                               class="btn btn-warning btn-sm mb-1 text-white">
-                                Editar
-                            </a>
+                    <tbody>
+                        @foreach (var establecimiento in establecimientos)
+                        {
+                            <tr>
+                                <td>@establecimiento.IdEstablecimiento</td>
+                                <td>@establecimiento.Nombre</td>
+                                <td>@establecimiento.Nit</td>
+                                <td>@(establecimiento.CodigoSede ?? "No registrado")</td>
+                                <td>@establecimiento.Direccion</td>
+                                <td>@establecimiento.Telefono</td>
+                                <td>@establecimiento.Ciudad</td>
+                                <td>
+                                    <a href="@($"/establecimientos/edit/{establecimiento.IdEstablecimiento}")"
+                                       class="btn btn-warning btn-sm mb-1 text-white">
+                                        Editar
+                                    </a>
 
-                            <button class="btn btn-danger btn-sm mb-1"
-                                    @onclick="() => AbrirModalEliminar(establecimiento)">
-                                Eliminar
+                                    <button class="btn btn-danger btn-sm mb-1"
+                                            @onclick="() => AbrirModalEliminar(establecimiento)">
+                                        Eliminar
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @* Modal de confirmación de eliminación *@
+        @if (mostrarModalEliminar && establecimientoAEliminar is not null)
+        {
+            <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content shadow border-0">
+                        <div class="modal-header bg-danger text-white">
+                            <h5 class="modal-title">Confirmar Eliminación</h5>
+                            <button type="button" class="btn-close btn-close-white" @onclick="CerrarModalEliminar"></button>
+                        </div>
+
+                        <div class="modal-body py-4">
+                            <p class="mb-1 text-secondary">¿Estás seguro de que deseas eliminar este establecimiento?</p>
+                            <h5 class="fw-bold text-dark mt-2">@establecimientoAEliminar.Nombre</h5>
+                            <small class="text-muted">
+                                NIT: @establecimientoAEliminar.Nit | Ciudad: @establecimientoAEliminar.Ciudad
+                            </small>
+                        </div>
+
+                        <div class="modal-footer bg-light">
+                            <button type="button" class="btn btn-secondary" @onclick="CerrarModalEliminar">
+                                Cancelar
                             </button>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
 
-@* Modal de confirmación de eliminación con Bootstrap *@
-@if (mostrarModalEliminar && establecimientoAEliminar is not null)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content shadow border-0">
-                <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title">Confirmar Eliminación</h5>
-                    <button type="button" class="btn-close btn-close-white" @onclick="CerrarModalEliminar"></button>
-                </div>
-                <div class="modal-body py-4">
-                    <p class="mb-1 text-secondary">¿Estás seguro de que deseas eliminar este establecimiento?</p>
-                    <h5 class="fw-bold text-dark mt-2">@establecimientoAEliminar.Nombre</h5>
-                    <small class="text-muted">NIT: @establecimientoAEliminar.Nit | Ciudad: @establecimientoAEliminar.Ciudad</small>
-                </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary" @onclick="CerrarModalEliminar">
-                        Cancelar
-                    </button>
-                    <button type="button" class="btn btn-danger" @onclick="ConfirmarEliminacionAsync">
-                        Eliminar definitivamente
-                    </button>
+                            <button type="button" class="btn btn-danger" @onclick="ConfirmarEliminacionAsync">
+                                Eliminar definitivamente
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
+        }
+    </Authorized>
+
+    <NotAuthorized>
+        <div class="alert alert-warning mt-4">
+            No tienes permisos para acceder a la gestión de establecimientos.
         </div>
-    </div>
-}
+    </NotAuthorized>
+</AuthorizeView>
 
 @code {
     private List<Establecimiento> establecimientos = new();
@@ -141,7 +157,7 @@ else
         }
         catch (Exception)
         {
-            error = "No fue posible cargar los establecimientos. Verifica que la API esté en ejecución.";
+            error = "No fue posible cargar los establecimientos. Verifica que la API esté en ejecución y que tengas permisos.";
         }
         finally
         {
@@ -182,7 +198,7 @@ else
         }
         catch (Exception)
         {
-            error = "No se pudo eliminar el establecimiento. Verifica que no tenga excedentes u otros datos asociados.";
+            error = "No se pudo eliminar el establecimiento. Verifica que no tenga excedentes u otros datos asociados y que tengas permisos.";
         }
     }
 }

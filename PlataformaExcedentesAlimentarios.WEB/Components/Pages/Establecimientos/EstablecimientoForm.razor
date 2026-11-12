@@ -46,15 +46,18 @@
         <ValidationMessage For="@(() => Establecimiento.Ciudad)" />
     </div>
 
-    <div class="mb-3">
-        <label class="form-label">ID del usuario responsable</label>
-        <InputText class="form-control"
-                   @bind-Value="Establecimiento.UserId" />
-        <ValidationMessage For="@(() => Establecimiento.UserId)" />
-        <small class="text-muted">
-            Debes ingresar el ID de un usuario existente.
-        </small>
-    </div>
+    @if (MostrarUsuarioResponsable)
+    {
+        <div class="mb-3">
+            <label class="form-label">ID del usuario responsable</label>
+            <InputText class="form-control"
+                       @bind-Value="Establecimiento.UserId" />
+            <ValidationMessage For="@(() => Establecimiento.UserId)" />
+            <small class="text-muted">
+                Debes ingresar el ID de un usuario existente.
+            </small>
+        </div>
+    }
 
     <button type="submit" class="btn btn-primary" disabled="@Guardando">
         @(Guardando ? "Guardando..." : TextoBoton)
@@ -83,6 +86,9 @@
 
     [Parameter]
     public bool Guardando { get; set; }
+
+    [Parameter]
+    public bool MostrarUsuarioResponsable { get; set; } = true;
 
     private Task AlGuardar()
     {
