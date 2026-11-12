@@ -1,5 +1,6 @@
-﻿<div class="sidebar-shell">
-    
+﻿
+<div class="sidebar-shell">
+
     <div class="sidebar-brand-box">
         <a class="sidebar-brand-link" href="">
             <span class="brand-logo-svg" aria-hidden="true">
@@ -19,7 +20,6 @@
         </a>
     </div>
 
-    
     <div class="nav flex-column p-3 gap-1 sidebar-nav-list">
 
         <div class="nav-item">
@@ -88,7 +88,8 @@
             </Authorized>
         </AuthorizeView>
 
-        <AuthorizeView Roles="Admin,Donante">
+        @* Registros de entrega: disponible para los tres roles *@
+        <AuthorizeView Roles="Admin,Donante,Beneficiario">
             <Authorized>
                 <div class="nav-item">
                     <NavLink class="nav-link custom-nav-link d-flex align-items-center gap-2 rounded px-3 py-2"
@@ -162,8 +163,8 @@
                 </div>
             </Authorized>
         </AuthorizeView>
+
     </div>
 
-    
     <div class="sidebar-bottom-mosaic" aria-hidden="true"></div>
 </div>

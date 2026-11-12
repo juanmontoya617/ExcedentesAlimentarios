@@ -1,8 +1,10 @@
 ﻿@page "/establecimientos/create"
+@using Microsoft.AspNetCore.Components.Authorization
 @using PlataformaExcedentesAlimentarios.Shared.Entities
 @using PlataformaExcedentesAlimentarios.WEB.Services
 @inject EstablecimientosService Servicio
 @inject NavigationManager Navegacion
+@inject AuthenticationStateProvider ProveedorAutenticacion
 
 <PageTitle>Crear establecimiento</PageTitle>
 
@@ -19,14 +21,31 @@
                              OnGuardar="CrearAsync"
                              OnCancelar="Cancelar"
                              TextoBoton="Registrar"
-                             Guardando="guardando" />
+                             Guardando="guardando"
+                             MostrarUsuarioResponsable="@esAdministrador" />
     </div>
 </div>
 
 @code {
     private Establecimiento establecimiento = new();
     private bool guardando;
+    private bool esAdministrador;
     private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var estado = await ProveedorAutenticacion.GetAuthenticationStateAsync();
+        var usuario = estado.User;
+
+        esAdministrador = usuario.IsInRole("Admin");
+
+        if (usuario.IsInRole("Donante"))
+        {
+            // Valor temporal para superar la validación [Required]
+            // de la entidad. La API lo reemplaza por el ID del JWT.
+            establecimiento.UserId = "pendiente";
+        }
+    }
 
     private async Task CrearAsync()
     {

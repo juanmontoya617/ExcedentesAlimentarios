@@ -1,4 +1,5 @@
-﻿using PlataformaExcedentesAlimentarios.Shared.DTOs;
+﻿
+using PlataformaExcedentesAlimentarios.Shared.DTOs;
 using PlataformaExcedentesAlimentarios.Shared.Entities;
 
 namespace PlataformaExcedentesAlimentarios.WEB.Services
@@ -10,5 +11,8 @@ namespace PlataformaExcedentesAlimentarios.WEB.Services
         Task<User?> GetProfileAsync();
         Task<bool> ChangePasswordAsync(ChangePasswordDTO changePasswordDTO);
         Task LogoutAsync();
+
+        // Prepara el token JWT para las solicitudes protegidas de la API.
+        Task PrepararAutorizacionAsync();
     }
 }
