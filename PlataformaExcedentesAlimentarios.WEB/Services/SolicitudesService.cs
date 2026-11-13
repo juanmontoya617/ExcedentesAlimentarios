@@ -78,8 +78,35 @@ public class SolicitudesService
 
     public async Task<bool> CrearAsync(Solicitud solicitud)
     {
-        var response = await _http.PostAsJsonAsync("api/Solicitudes", solicitud);
-        return response.IsSuccessStatusCode;
+        await _accountsService.PrepararAutorizacionAsync();
+
+        // Evitar referencias circulares al serializar.
+        solicitud.User = null;
+
+        if (solicitud.DetallesSolicitud != null)
+        {
+            foreach (var detalle in solicitud.DetallesSolicitud)
+            {
+                detalle.Solicitud = null;
+                detalle.ExcedenteAlimentario = null;
+            }
+        }
+
+        var response = await _http.PostAsJsonAsync(
+            "api/Solicitudes",
+            solicitud);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var detalle = await response.Content.ReadAsStringAsync();
+
+            throw new HttpRequestException(
+                string.IsNullOrWhiteSpace(detalle)
+                    ? $"No fue posible crear la solicitud. Código: {(int)response.StatusCode}."
+                    : detalle);
+        }
+
+        return true;
     }
 
     public async Task<bool> ActualizarAsync(int id, Solicitud solicitud)
@@ -89,29 +116,23 @@ public class SolicitudesService
     }
 
     // Actualizar el estado de una solicitud
-    public async Task<bool> ActualizarEstadoAsync(int id, EstadoSolicitud nuevoEstado)
-    {
-        var solicitudActual = await ObtenerPorIdAsync(id);
 
-        if (solicitudActual is null)
+    public async Task<bool> ActualizarEstadoAsync(
+        int id,
+        EstadoSolicitud nuevoEstado)
+    {
+        if (!Enum.IsDefined(typeof(EstadoSolicitud), nuevoEstado))
         {
-            throw new InvalidOperationException(
-                $"No se encontró la solicitud con identificador {id}.");
+            throw new ArgumentException("El estado indicado no es válido.");
         }
 
-        // Recuperar el JWT antes de llamar al endpoint protegido.
         await _accountsService.PrepararAutorizacionAsync();
 
         var response = await _http.PutAsJsonAsync(
-            $"api/Solicitudes/{id}",
+            $"api/Solicitudes/{id}/estado",
             new
             {
-                solicitudActual.IdSolicitud,
-                solicitudActual.CodigoSolicitud,
-                solicitudActual.FechaSolicitud,
-                solicitudActual.Justificacion,
-                EstadoSolicitud = nuevoEstado,
-                solicitudActual.UserId
+                Estado = nuevoEstado.ToString()
             });
 
         if (!response.IsSuccessStatusCode)
@@ -124,6 +145,7 @@ public class SolicitudesService
 
         return true;
     }
+
 
     public async Task<bool> ActualizarEstadoAsync(int id, string nuevoEstado)
     {
@@ -138,8 +160,11 @@ public class SolicitudesService
 
     public async Task<bool> EliminarAsync(int id)
     {
-        var response = await _http.DeleteAsync($"api/Solicitudes/{id}");
-        return response.IsSuccessStatusCode;
+        // La eliminación física de solicitudes está deshabilitada.
+        // Se conserva el historial para garantizar la trazabilidad.
+        throw new InvalidOperationException(
+            "No está permitida la eliminación de solicitudes. " +
+            "Si una solicitud no debe continuar, debes cambiar su estado.");
     }
 
     public class SolicitudDto

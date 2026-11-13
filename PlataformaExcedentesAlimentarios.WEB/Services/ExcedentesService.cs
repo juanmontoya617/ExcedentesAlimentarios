@@ -35,6 +35,8 @@ public class ExcedentesService
             "api/Categorias") ?? new();
     }
 
+
+
     public async Task CrearAsync(ExcedenteDto excedente)
     {
         var respuesta = await _http.PostAsJsonAsync(
@@ -43,18 +45,17 @@ public class ExcedentesService
                 excedente.Titulo,
                 excedente.Descripcion,
                 excedente.CantidadPublicada,
-                excedente.CantidadReservada,
-                excedente.CantidadEntregada,
                 excedente.UnidadMedida,
-                excedente.FechaPublicacion,
                 excedente.FechaLimiteConsumo,
-                EstadoExcedente = 0,
                 excedente.IdEstablecimiento,
                 excedente.IdCategoriaAlimento
             });
 
         respuesta.EnsureSuccessStatusCode();
     }
+
+
+
 
     public async Task ActualizarAsync(int id, ExcedenteDto excedente)
     {
@@ -65,18 +66,15 @@ public class ExcedentesService
                 excedente.Titulo,
                 excedente.Descripcion,
                 excedente.CantidadPublicada,
-                excedente.CantidadReservada,
-                excedente.CantidadEntregada,
                 excedente.UnidadMedida,
-                excedente.FechaPublicacion,
                 excedente.FechaLimiteConsumo,
-                EstadoExcedente = 0,
                 excedente.IdEstablecimiento,
                 excedente.IdCategoriaAlimento
             });
 
         respuesta.EnsureSuccessStatusCode();
     }
+
 
     public async Task EliminarAsync(int id)
     {

@@ -59,17 +59,27 @@
 
         try
         {
-            await SolicitudesService.CrearAsync(solicitud);
+            var ok = await SolicitudesService.CrearAsync(solicitud);
+
+            if (!ok)
+            {
+                Error = "No fue posible crear la solicitud.";
+                return;
+            }
+
+            Mensaje = "Solicitud creada correctamente.";
+
+            await Task.Delay(1000);
 
             NavigationManager.NavigateTo("/solicitudes");
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
-            Error = "No se pudo conectar con la API. Verifica que esté ejecutándose e inténtalo nuevamente.";
+            Error = ex.Message;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            Error = "Ocurrió un error inesperado al crear la solicitud.";
+            Error = $"Ocurrió un error inesperado: {ex.Message}";
         }
         finally
         {

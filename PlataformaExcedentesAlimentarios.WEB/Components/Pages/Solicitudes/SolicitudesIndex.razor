@@ -1,30 +1,38 @@
 ﻿@page "/solicitudes"
 @using PlataformaExcedentesAlimentarios.WEB.Services
-
 @inject SolicitudesService Servicio
 @inject NavigationManager NavigationManager
 
 <PageTitle>Solicitudes</PageTitle>
 
 <div class="container mt-4">
+
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h3 class="text-success fw-bold">Solicitudes de Excedentes</h3>
-            <p class="text-muted mb-0">Consulta y administra las solicitudes de excedentes alimentarios.</p>
+            <p class="text-muted mb-0">
+                Consulta y administra las solicitudes de excedentes alimentarios.
+            </p>
         </div>
 
         <AuthorizeView Roles="Admin,Beneficiario">
             <Authorized>
-                <a href="/solicitudes/create" class="btn btn-success">+ Nueva solicitud</a>
+                <a href="/solicitudes/create" class="btn btn-success">
+                    + Nueva solicitud
+                </a>
             </Authorized>
         </AuthorizeView>
     </div>
 
     @if (!string.IsNullOrEmpty(error))
     {
-        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm"
+             role="alert">
             @error
-            <button type="button" class="btn-close" @onclick="() => error = string.Empty"></button>
+            <button type="button"
+                    class="btn-close"
+                    @onclick="() => error = string.Empty">
+            </button>
         </div>
     }
 
@@ -44,6 +52,7 @@
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-striped table-hover align-middle mb-0">
+
                         <thead class="table-success">
                             <tr>
                                 <th>Código</th>
@@ -53,20 +62,31 @@
                                 <th class="text-center">Acciones</th>
                             </tr>
                         </thead>
+
                         <tbody>
                             @foreach (var s in solicitudes)
                             {
                                 <tr @key="s.IdSolicitud">
-                                    <td class="fw-semibold">@s.CodigoSolicitud</td>
-                                    <td>@s.FechaSolicitud.ToString("dd/MM/yyyy HH:mm")</td>
-                                    <td>@s.Justificacion</td>
+
+                                    <td class="fw-semibold">
+                                        @s.CodigoSolicitud
+                                    </td>
+
+                                    <td>
+                                        @s.FechaSolicitud.ToString("dd/MM/yyyy HH:mm")
+                                    </td>
+
+                                    <td>
+                                        @s.Justificacion
+                                    </td>
+
                                     <td>
                                         <span class="@ObtenerClaseBadge(s.EstadoSolicitud)">
                                             @s.EstadoSolicitud
                                         </span>
                                     </td>
-                                    <td class="text-center">
 
+                                    <td class="text-center">
                                         <AuthorizeView Roles="Admin,Donante">
                                             <Authorized>
                                                 <a href="/solicitudes/edit/@s.IdSolicitud"
@@ -75,76 +95,27 @@
                                                 </a>
                                             </Authorized>
                                         </AuthorizeView>
-
-                                        <AuthorizeView Roles="Admin">
-                                            <Authorized>
-                                                <button class="btn btn-danger btn-sm"
-                                                        @onclick="() => AbrirModalEliminar(s)">
-                                                    Eliminar
-                                                </button>
-                                            </Authorized>
-                                        </AuthorizeView>
-
                                     </td>
+
                                 </tr>
                             }
                         </tbody>
+
                     </table>
                 </div>
             </div>
         </div>
     }
+
 </div>
 
-@* Modal Bootstrap de Confirmación *@
-<AuthorizeView Roles="Admin">
-    <Authorized>
-        @if (mostrarModalEliminar && solicitudAEliminar is not null)
-        {
-            <div class="modal fade show d-block" tabindex="-1"
-                 style="background-color: rgba(0,0,0,0.5);">
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content shadow border-0">
-                        <div class="modal-header bg-danger text-white">
-                            <h5 class="modal-title">Confirmar Eliminación</h5>
-                            <button type="button" class="btn-close btn-close-white"
-                                    @onclick="CerrarModalEliminar"></button>
-                        </div>
-                        <div class="modal-body py-4">
-                            <p class="mb-1 text-secondary">
-                                ¿Estás seguro de que deseas eliminar esta solicitud?
-                            </p>
-                            <h5 class="fw-bold text-dark mt-2">
-                                Código: @solicitudAEliminar.CodigoSolicitud
-                            </h5>
-                            <small class="text-muted">
-                                Justificación: @solicitudAEliminar.Justificacion
-                            </small>
-                        </div>
-                        <div class="modal-footer bg-light">
-                            <button type="button" class="btn btn-secondary"
-                                    @onclick="CerrarModalEliminar">
-                                Cancelar
-                            </button>
-                            <button type="button" class="btn btn-danger"
-                                    @onclick="ConfirmarEliminacionAsync">
-                                Eliminar definitivamente
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        }
-    </Authorized>
-</AuthorizeView>
-
 @code {
-    private List<SolicitudesService.SolicitudDto> solicitudes = new();
-    private bool cargando = true;
-    private string error = string.Empty;
 
-    private bool mostrarModalEliminar = false;
-    private SolicitudesService.SolicitudDto? solicitudAEliminar;
+    private List<SolicitudesService.SolicitudDto> solicitudes = new();
+
+    private bool cargando = true;
+
+    private string error = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
@@ -167,40 +138,6 @@
         finally
         {
             cargando = false;
-        }
-    }
-
-    private void AbrirModalEliminar(SolicitudesService.SolicitudDto s)
-    {
-        solicitudAEliminar = s;
-        mostrarModalEliminar = true;
-    }
-
-    private void CerrarModalEliminar()
-    {
-        mostrarModalEliminar = false;
-        solicitudAEliminar = null;
-    }
-
-    private async Task ConfirmarEliminacionAsync()
-    {
-        if (solicitudAEliminar is null)
-        {
-            return;
-        }
-
-        int id = solicitudAEliminar.IdSolicitud;
-        CerrarModalEliminar();
-
-        var ok = await Servicio.EliminarAsync(id);
-
-        if (ok)
-        {
-            await CargarAsync();
-        }
-        else
-        {
-            error = "No fue posible eliminar la solicitud seleccionada. Verifica que no tenga entregas asociadas.";
         }
     }
 

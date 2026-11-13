@@ -43,6 +43,8 @@ public class SolicitudesController : ControllerBase
         return Ok(solicitud);
     }
 
+
+
     [HttpPost]
     [AllowAnonymous]
     public async Task<ActionResult<Solicitud>> Post([FromBody] Solicitud solicitud)
@@ -52,118 +54,255 @@ public class SolicitudesController : ControllerBase
             return BadRequest(ModelState);
         }
 
-        _context.Solicitudes.Add(solicitud);
-        await _context.SaveChangesAsync();
-
-        return CreatedAtAction(nameof(Get), new { id = solicitud.IdSolicitud }, solicitud);
-    }
-
-    [HttpPut("{id:int}")]
-    [AllowAnonymous]
-    public async Task<IActionResult> Put(int id, [FromBody] Solicitud solicitud)
-    {
-        if (id != solicitud.IdSolicitud)
+        if (solicitud.DetallesSolicitud == null ||
+            !solicitud.DetallesSolicitud.Any())
         {
-            return BadRequest("El ID de la URL no coincide con el ID del modelo.");
+            return BadRequest(
+                "La solicitud debe contener al menos un excedente.");
         }
 
-        if (!ModelState.IsValid)
+        if (solicitud.DetallesSolicitud.Any(d => d.CantidadSolicitada <= 0))
         {
-            return BadRequest(ModelState);
+            return BadRequest(
+                "Todas las cantidades solicitadas deben ser mayores que cero.");
         }
 
-        _context.Entry(solicitud).State = EntityState.Modified;
-
-        try
+        if (solicitud.DetallesSolicitud
+            .GroupBy(d => d.IdExcedente)
+            .Any(g => g.Count() > 1))
         {
-            await _context.SaveChangesAsync();
+            return BadRequest(
+                "No puedes agregar el mismo excedente más de una vez.");
         }
-        catch (DbUpdateConcurrencyException)
+
+        var strategy = _context.Database.CreateExecutionStrategy();
+
+        ActionResult<Solicitud>? resultado = null;
+
+        await strategy.ExecuteAsync(async () =>
         {
-            if (!await _context.Solicitudes.AnyAsync(s => s.IdSolicitud == id))
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
+
+            try
             {
-                return NotFound($"La solicitud con ID {id} ya no existe.");
-            }
-            throw;
-        }
+                foreach (var detalle in solicitud.DetallesSolicitud)
+                {
+                    var excedenteExiste = await _context.ExcedentesAlimentarios
+                        .AnyAsync(e => e.IdExcedente == detalle.IdExcedente);
 
-        return NoContent();
+                    if (!excedenteExiste)
+                    {
+                        await transaction.RollbackAsync();
+
+                        resultado = BadRequest(
+                            $"El excedente con ID {detalle.IdExcedente} no existe.");
+
+                        return;
+                    }
+
+                    var filasActualizadas =
+                        await _context.ExcedentesAlimentarios
+                            .Where(e =>
+                                e.IdExcedente == detalle.IdExcedente &&
+                                e.CantidadPublicada -
+                                e.CantidadReservada -
+                                e.CantidadEntregada >= detalle.CantidadSolicitada)
+                            .ExecuteUpdateAsync(setters => setters
+                                .SetProperty(
+                                    e => e.CantidadReservada,
+                                    e => e.CantidadReservada +
+                                         detalle.CantidadSolicitada));
+
+                    if (filasActualizadas == 0)
+                    {
+                        await transaction.RollbackAsync();
+
+                        resultado = Conflict(
+                            $"No hay suficiente inventario disponible para el excedente ID {detalle.IdExcedente}.");
+
+                        return;
+                    }
+
+                    // Evitamos insertar entidades relacionadas enviadas desde el cliente.
+                    detalle.ExcedenteAlimentario = null;
+                    detalle.Solicitud = null;
+                }
+
+                solicitud.User = null;
+                solicitud.EstadoSolicitud = EstadoSolicitud.Pendiente;
+
+                _context.Solicitudes.Add(solicitud);
+
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                // Devolvemos únicamente datos simples para evitar ciclos JSON.
+                resultado = CreatedAtAction(
+                    nameof(Get),
+                    new { id = solicitud.IdSolicitud },
+                    new
+                    {
+                        solicitud.IdSolicitud,
+                        solicitud.CodigoSolicitud,
+                        solicitud.FechaSolicitud,
+                        solicitud.Justificacion,
+                        EstadoSolicitud = solicitud.EstadoSolicitud.ToString(),
+                        solicitud.UserId
+                    });
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        });
+
+        return resultado!;
     }
+
+
+
+
+
 
     [HttpPut("{id:int}/estado")]
     [AllowAnonymous]
-    public async Task<IActionResult> ActualizarEstado(int id, [FromBody] EstadoDto dto)
+    public async Task<IActionResult> ActualizarEstado(
+        int id,
+        [FromBody] EstadoDto dto)
     {
-        var solicitud = await _context.Solicitudes.FindAsync(id);
-        if (solicitud == null)
+        if (dto == null ||
+            !Enum.TryParse<EstadoSolicitud>(
+                dto.Estado,
+                true,
+                out var nuevoEstado) ||
+            !Enum.IsDefined(typeof(EstadoSolicitud), nuevoEstado))
         {
-            return NotFound($"No se encontró la solicitud con ID {id}.");
+            return BadRequest("El estado indicado no es válido.");
         }
 
-        if (Enum.TryParse<EstadoSolicitud>(dto.Estado, true, out var nuevoEstado))
+        if (nuevoEstado != EstadoSolicitud.Aprobada &&
+            nuevoEstado != EstadoSolicitud.Rechazada &&
+            nuevoEstado != EstadoSolicitud.Cancelada)
         {
-            solicitud.EstadoSolicitud = nuevoEstado;
-        }
-        else
-        {
-            if (dto.Estado.Equals("Aprobada", StringComparison.OrdinalIgnoreCase))
-                solicitud.EstadoSolicitud = EstadoSolicitud.Aprobada;
-            else if (dto.Estado.Equals("Rechazada", StringComparison.OrdinalIgnoreCase))
-                solicitud.EstadoSolicitud = EstadoSolicitud.Rechazada;
-            else if (dto.Estado.Equals("Cancelada", StringComparison.OrdinalIgnoreCase))
-                solicitud.EstadoSolicitud = EstadoSolicitud.Cancelada;
+            return BadRequest("La transición de estado no está permitida.");
         }
 
-        await _context.SaveChangesAsync();
-        return NoContent();
+        var strategy = _context.Database.CreateExecutionStrategy();
+
+        IActionResult? resultado = null;
+
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var filasActualizadas = await _context.Solicitudes
+                    .Where(s =>
+                        s.IdSolicitud == id &&
+                        s.EstadoSolicitud == EstadoSolicitud.Pendiente)
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(
+                            s => s.EstadoSolicitud,
+                            nuevoEstado));
+
+                if (filasActualizadas == 0)
+                {
+                    await transaction.RollbackAsync();
+
+                    var solicitudExiste = await _context.Solicitudes
+                        .AsNoTracking()
+                        .AnyAsync(s => s.IdSolicitud == id);
+
+                    if (!solicitudExiste)
+                    {
+                        resultado = NotFound(
+                            $"No se encontró la solicitud con ID {id}.");
+                    }
+                    else
+                    {
+                        resultado = Conflict(
+                            "La solicitud ya fue modificada o no está pendiente.");
+                    }
+
+                    return;
+                }
+
+                if (nuevoEstado == EstadoSolicitud.Rechazada ||
+                    nuevoEstado == EstadoSolicitud.Cancelada)
+                {
+                    var detalles = await _context.DetallesSolicitud
+                        .Where(d => d.IdSolicitud == id)
+                        .ToListAsync();
+
+                    foreach (var detalle in detalles)
+                    {
+                        var filasInventario =
+                            await _context.ExcedentesAlimentarios
+                                .Where(e =>
+                                    e.IdExcedente == detalle.IdExcedente &&
+                                    e.CantidadReservada >= detalle.CantidadSolicitada)
+                                .ExecuteUpdateAsync(setters => setters
+                                    .SetProperty(
+                                        e => e.CantidadReservada,
+                                        e => e.CantidadReservada -
+                                             detalle.CantidadSolicitada));
+
+                        if (filasInventario == 0)
+                        {
+                            await transaction.RollbackAsync();
+
+                            resultado = Conflict(
+                                "No fue posible devolver una cantidad reservada. " +
+                                "El inventario requiere revisión.");
+
+                            return;
+                        }
+                    }
+                }
+
+                await transaction.CommitAsync();
+
+                resultado = NoContent();
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        });
+
+        return resultado!;
     }
+
+
+
 
     [HttpDelete("{id:int}")]
     [AllowAnonymous]
     public async Task<IActionResult> Delete(int id)
     {
-        var solicitud = await _context.Solicitudes
-            .Include(s => s.DetallesSolicitud)
-            .FirstOrDefaultAsync(s => s.IdSolicitud == id);
+        var solicitudExiste = await _context.Solicitudes
+            .AsNoTracking()
+            .AnyAsync(s => s.IdSolicitud == id);
 
-        if (solicitud == null)
+        if (!solicitudExiste)
         {
-            return NotFound($"No se encontró la solicitud con ID {id}.");
+            return NotFound(
+                $"No se encontró la solicitud con ID {id}.");
         }
 
-        
-        var entregasAsociadas = await _context.RegistrosEntrega
-            .Where(r => r.IdSolicitud == id)
-            .ToListAsync();
-
-        if (entregasAsociadas.Any())
-        {
-            _context.RegistrosEntrega.RemoveRange(entregasAsociadas);
-        }
-
-        
-        if (solicitud.DetallesSolicitud != null && solicitud.DetallesSolicitud.Any())
-        {
-            _context.DetallesSolicitud.RemoveRange(solicitud.DetallesSolicitud);
-        }
-        else
-        {
-            var detallesDirectos = await _context.DetallesSolicitud
-                .Where(d => d.IdSolicitud == id)
-                .ToListAsync();
-
-            if (detallesDirectos.Any())
-            {
-                _context.DetallesSolicitud.RemoveRange(detallesDirectos);
-            }
-        }
-
-        
-        _context.Solicitudes.Remove(solicitud);
-        await _context.SaveChangesAsync();
-
-        return NoContent();
+        return Conflict(
+            "No está permitida la eliminación de solicitudes. " +
+            "El historial debe conservarse para garantizar " +
+            "la trazabilidad de las solicitudes y entregas. " +
+            "Si la solicitud no debe continuar, utiliza el cambio de estado.");
     }
+
 }
 
 public class EstadoDto
