@@ -19,29 +19,26 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
 
         // GET: api/ExcedentesAlimentarios
         [HttpGet]
-        public async Task<IActionResult> GetExcedentes()
+        public async Task<IActionResult> GetExcedentes(
+            [FromQuery] bool soloDisponibles = false)
         {
-            var excedentes = await _context.ExcedentesAlimentarios
+            var fechaColombia = ObtenerFechaColombia();
+            var consulta = _context.ExcedentesAlimentarios
                 .AsNoTracking()
-                .Select(e => new
-                {
-                    e.IdExcedente,
-                    e.Titulo,
-                    e.Descripcion,
-                    e.CantidadPublicada,
-                    e.CantidadReservada,
-                    e.CantidadEntregada,
-                    e.CantidadDisponible,
-                    e.UnidadMedida,
-                    e.FechaPublicacion,
-                    e.FechaLimiteConsumo,
-                    Estado = e.EstadoExcedente.ToString(),
-                    e.IdEstablecimiento,
-                    e.IdCategoriaAlimento
-                })
-                .ToListAsync();
+                .AsQueryable();
 
-            return Ok(excedentes);
+            if (soloDisponibles)
+            {
+                consulta = consulta.Where(e =>
+                    e.FechaLimiteConsumo >= fechaColombia &&
+                    e.CantidadPublicada >
+                    e.CantidadReservada + e.CantidadEntregada);
+            }
+
+            var excedentes = await consulta.ToListAsync();
+
+            return Ok(excedentes.Select(e =>
+                CrearRespuesta(e, fechaColombia)));
         }
 
         // GET: api/ExcedentesAlimentarios/5
@@ -51,22 +48,6 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
             var excedente = await _context.ExcedentesAlimentarios
                 .AsNoTracking()
                 .Where(e => e.IdExcedente == id)
-                .Select(e => new
-                {
-                    e.IdExcedente,
-                    e.Titulo,
-                    e.Descripcion,
-                    e.CantidadPublicada,
-                    e.CantidadReservada,
-                    e.CantidadEntregada,
-                    e.CantidadDisponible,
-                    e.UnidadMedida,
-                    e.FechaPublicacion,
-                    e.FechaLimiteConsumo,
-                    Estado = e.EstadoExcedente.ToString(),
-                    e.IdEstablecimiento,
-                    e.IdCategoriaAlimento
-                })
                 .FirstOrDefaultAsync();
 
             if (excedente == null)
@@ -74,7 +55,52 @@ namespace PlataformaExcedentesAlimentarios.API.Controllers
                 return NotFound("No se encontró el excedente.");
             }
 
-            return Ok(excedente);
+            return Ok(CrearRespuesta(excedente, ObtenerFechaColombia()));
+        }
+
+        private static object CrearRespuesta(
+            ExcedenteAlimentario excedente,
+            DateTime fechaColombia)
+        {
+            var diasRestantes =
+                (excedente.FechaLimiteConsumo.Date - fechaColombia).Days;
+            var estaVencido = diasRestantes < 0;
+
+            return new
+            {
+                excedente.IdExcedente,
+                excedente.Titulo,
+                excedente.Descripcion,
+                excedente.CantidadPublicada,
+                excedente.CantidadReservada,
+                excedente.CantidadEntregada,
+                excedente.CantidadDisponible,
+                excedente.UnidadMedida,
+                excedente.FechaPublicacion,
+                excedente.FechaLimiteConsumo,
+                Estado = estaVencido
+                    ? "Vencido"
+                    : excedente.EstadoExcedente.ToString(),
+                DiasRestantes = diasRestantes,
+                EsVencido = estaVencido,
+                PuedeSolicitar = !estaVencido &&
+                    diasRestantes > 3 &&
+                    excedente.CantidadDisponible > 0,
+                excedente.IdEstablecimiento,
+                excedente.IdCategoriaAlimento
+            };
+        }
+
+        private static DateTime ObtenerFechaColombia()
+        {
+            var zonaColombia = TimeZoneInfo.FindSystemTimeZoneById(
+                OperatingSystem.IsWindows()
+                    ? "SA Pacific Standard Time"
+                    : "America/Bogota");
+
+            return TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.UtcNow,
+                zonaColombia).Date;
         }
 
         // POST: api/ExcedentesAlimentarios
