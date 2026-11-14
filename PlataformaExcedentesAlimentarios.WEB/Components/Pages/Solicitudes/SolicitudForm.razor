@@ -217,7 +217,9 @@
             // Después cargamos los excedentes.
             try
             {
-                Excedentes = await ExcedentesService.ObtenerTodosAsync();
+                Excedentes = (await ExcedentesService.ObtenerTodosAsync())
+                    .Where(e => e.PuedeSolicitar)
+                    .ToList();
 
                 if (Excedentes.Count == 0)
                 {

@@ -422,9 +422,7 @@
 
             var excedentes = await ExcedentesService.ObtenerTodosAsync();
 
-            excedentesDisponibles = excedentes.Count(e =>
-                e.Estado == "Disponible" &&
-                e.CantidadDisponible > 0);
+            excedentesDisponibles = excedentes.Count(e => e.PuedeSolicitar);
 
             // Solo Admin y Donante consultan y muestran
             // el indicador de establecimientos registrados.

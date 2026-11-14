@@ -200,6 +200,7 @@
             @foreach (var excedente in ExcedentesFiltrados)
             {
                 var vencimiento = ObtenerEstadoVencimiento(excedente);
+                var disponibilidad = ObtenerDisponibilidad(excedente);
 
                 <div class="col-12 col-md-6 col-xl-4">
 
@@ -213,8 +214,8 @@
                                     @ObtenerNombreCategoria(excedente.IdCategoriaAlimento)
                                 </span>
 
-                                <span class="badge @ObtenerClaseEstado(excedente.Estado)">
-                                    @excedente.Estado
+                                <span class="badge @disponibilidad.Clase">
+                                    @disponibilidad.Texto
                                 </span>
 
                             </div>
@@ -507,22 +508,26 @@
         return categoria?.NombreCategoria ?? "Sin categoría";
     }
 
-    private string ObtenerClaseEstado(string? estado)
+    private (string Texto, string Clase) ObtenerDisponibilidad(
+        ExcedentesService.ExcedenteDto excedente)
     {
-        return estado?.ToLowerInvariant() switch
+        if (excedente.EsVencido)
         {
-            "disponible" => "bg-success",
-            "agotado" => "bg-secondary",
-            "reservado" => "bg-warning text-dark",
-            "vencido" => "bg-danger",
-            _ => "bg-info text-dark"
-        };
+            return ("Vencido", "bg-danger");
+        }
+
+        if (!excedente.PuedeSolicitar)
+        {
+            return ("No disponible", "bg-danger");
+        }
+
+        return ("Disponible", "bg-success");
     }
 
     private (string ClaseAlerta, string ClaseTexto, string Icono, string Mensaje)
         ObtenerEstadoVencimiento(ExcedentesService.ExcedenteDto excedente)
     {
-        var dias = (excedente.FechaLimiteConsumo.Date - DateTime.Today).Days;
+        var dias = excedente.DiasRestantes;
 
         if (dias < 0)
         {
@@ -540,16 +545,26 @@
                 "alert-danger",
                 "text-danger",
                 "bi-exclamation-triangle-fill",
-                "Este alimento vence hoy."
+                "No disponible para nuevas solicitudes: vence hoy."
             );
         }
 
         if (dias <= 3)
         {
             return (
+                "alert-danger",
+                "text-danger",
+                "bi-clock-fill",
+                $"No disponible para nuevas solicitudes: vence en {dias} día(s)."
+            );
+        }
+
+        if (dias >= 4 && dias <= 7)
+        {
+            return (
                 "alert-warning",
                 "text-warning",
-                "bi-clock-fill",
+                "bi-exclamation-triangle-fill",
                 $"¡Atención! Vence en {dias} día(s)."
             );
         }

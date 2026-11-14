@@ -11,10 +11,15 @@ public class ExcedentesService
         _http = http;
     }
 
-    public async Task<List<ExcedenteDto>> ObtenerTodosAsync()
+    public async Task<List<ExcedenteDto>> ObtenerTodosAsync(
+        bool soloDisponibles = true)
     {
+        var ruta = soloDisponibles
+            ? "api/ExcedentesAlimentarios?soloDisponibles=true"
+            : "api/ExcedentesAlimentarios";
+
         return await _http.GetFromJsonAsync<List<ExcedenteDto>>(
-            "api/ExcedentesAlimentarios") ?? new();
+            ruta) ?? new();
     }
 
     public async Task<ExcedenteDto?> ObtenerPorIdAsync(int id)
@@ -97,6 +102,9 @@ public class ExcedentesService
         public DateTime FechaPublicacion { get; set; } = DateTime.UtcNow;
         public DateTime FechaLimiteConsumo { get; set; }
         public string Estado { get; set; } = "Disponible";
+        public int DiasRestantes { get; set; }
+        public bool EsVencido { get; set; }
+        public bool PuedeSolicitar { get; set; }
         public int IdEstablecimiento { get; set; }
         public int IdCategoriaAlimento { get; set; }
     }

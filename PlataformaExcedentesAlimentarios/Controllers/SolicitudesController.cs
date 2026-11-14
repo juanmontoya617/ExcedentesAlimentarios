@@ -86,6 +86,9 @@ public class SolicitudesController : ControllerBase
 
             try
             {
+                var fechaColombia = ObtenerFechaColombia();
+                var fechaMinimaPermitida = fechaColombia.AddDays(4);
+
                 foreach (var detalle in solicitud.DetallesSolicitud)
                 {
                     var excedenteExiste = await _context.ExcedentesAlimentarios
@@ -105,6 +108,7 @@ public class SolicitudesController : ControllerBase
                         await _context.ExcedentesAlimentarios
                             .Where(e =>
                                 e.IdExcedente == detalle.IdExcedente &&
+                                e.FechaLimiteConsumo >= fechaMinimaPermitida &&
                                 e.CantidadPublicada -
                                 e.CantidadReservada -
                                 e.CantidadEntregada >= detalle.CantidadSolicitada)
@@ -118,8 +122,21 @@ public class SolicitudesController : ControllerBase
                     {
                         await transaction.RollbackAsync();
 
-                        resultado = Conflict(
-                            $"No hay suficiente inventario disponible para el excedente ID {detalle.IdExcedente}.");
+                        var fechaLimite = await _context
+                            .ExcedentesAlimentarios
+                            .Where(e => e.IdExcedente == detalle.IdExcedente)
+                            .Select(e => (DateTime?)e.FechaLimiteConsumo)
+                            .FirstOrDefaultAsync();
+
+                        resultado = fechaLimite.HasValue &&
+                            fechaLimite.Value.Date < fechaMinimaPermitida
+                            ? Conflict(
+                                $"El excedente ID {detalle.IdExcedente} " +
+                                "no permite nuevas solicitudes porque vence " +
+                                "en 3 días o menos.")
+                            : Conflict(
+                                $"No hay suficiente inventario disponible " +
+                                $"para el excedente ID {detalle.IdExcedente}.");
 
                         return;
                     }
@@ -160,6 +177,18 @@ public class SolicitudesController : ControllerBase
         });
 
         return resultado!;
+    }
+
+    private static DateTime ObtenerFechaColombia()
+    {
+        var zonaColombia = TimeZoneInfo.FindSystemTimeZoneById(
+            OperatingSystem.IsWindows()
+                ? "SA Pacific Standard Time"
+                : "America/Bogota");
+
+        return TimeZoneInfo.ConvertTimeFromUtc(
+            DateTime.UtcNow,
+            zonaColombia).Date;
     }
 
 

@@ -13,6 +13,7 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 // En local apunta a la API (puerto 7147); en producción usa el App Service de Azure
 var apiUrl = builder.HostEnvironment.IsDevelopment()
     ? "https://localhost:7147/"
+
     : "https://api-excedentesalimentarios-2026-b5e9azcyefh4dtb8.brazilsouth-01.azurewebsites.net/";
 
 builder.Services.AddScoped(sp => new HttpClient
