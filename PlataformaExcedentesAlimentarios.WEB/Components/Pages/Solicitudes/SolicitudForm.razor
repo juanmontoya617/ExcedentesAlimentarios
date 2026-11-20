@@ -1,4 +1,5 @@
-﻿@using Microsoft.AspNetCore.Components.Forms
+﻿
+@using Microsoft.AspNetCore.Components.Forms
 @using PlataformaExcedentesAlimentarios.Shared.Entities
 @using PlataformaExcedentesAlimentarios.WEB.Services
 
@@ -73,6 +74,14 @@
                                      @bind-Value="CantidadSeleccionada"
                                      min="0.01"
                                      step="0.01" />
+
+                        @if (IdExcedenteSeleccionado > 0)
+                        {
+                            <small class="text-muted">
+                                Unidad:
+                                <strong>@ObtenerUnidadMedida(IdExcedenteSeleccionado)</strong>
+                            </small>
+                        }
                     </div>
 
                     <div class="col-md-2 d-flex align-items-end">
@@ -100,6 +109,7 @@
                                 <tr>
                                     <th>Excedente</th>
                                     <th>Cantidad solicitada</th>
+                                    <th>Unidad de medida</th>
                                     <th>Acciones</th>
                                 </tr>
                             </thead>
@@ -114,6 +124,10 @@
 
                                         <td>
                                             @detalle.CantidadSolicitada
+                                        </td>
+
+                                        <td>
+                                            @ObtenerUnidadMedida(detalle.IdExcedente)
                                         </td>
 
                                         <td>
@@ -286,6 +300,13 @@
         return Excedentes.FirstOrDefault(
             e => e.IdExcedente == idExcedente
         )?.Titulo ?? $"Excedente #{idExcedente}";
+    }
+
+    private string ObtenerUnidadMedida(int idExcedente)
+    {
+        return Excedentes.FirstOrDefault(
+            e => e.IdExcedente == idExcedente
+        )?.UnidadMedida ?? "Sin unidad";
     }
 
     private async Task GuardarAsync()
